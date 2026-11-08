@@ -57,6 +57,11 @@ public class ConfInfoApi {
     }
 
     public static String signWBI(String url_query) throws JSONException, IOException {
+        // bilimiao 的 REST 通道完全不使用 WBI（源码中 wbi / w_rid 零命中），
+        // 手机客户端身份靠 appkey 签名，不需要也不应该再请求 web WBI key。
+        if (SharedPreferencesUtil.getBoolean("wjbili_app_api", true)) {
+            return url_query;
+        }
         String mixin_key;
         int curr = getDateCurr();
         if (SharedPreferencesUtil.getInt("last_wbi", 0) < curr) {    //限制一天一次

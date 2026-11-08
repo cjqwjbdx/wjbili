@@ -39,6 +39,16 @@ public final class BiliAppSign {
             "Mozilla/5.0 BiliDroid/1.45.0 (bbcallen@gmail.com) os/android "
                     + "mobi_app/android_hd build/1450000 channel/bili innerVer/1450000 network/2";
 
+    /** 完整 BiliDroid UA，对齐 ApiHelper.USER_AGENT 的 model / osVer 段。 */
+    public static String userAgent(String model, String osVer) {
+        return "Mozilla/5.0 BiliDroid/" + VERSION + " (bbcallen@gmail.com) os/android"
+                + " model/" + (model == null || model.isEmpty() ? "wjbili" : model)
+                + " mobi_app/" + MOBI_APP + " build/" + BUILD
+                + " channel/bili innerVer/" + BUILD
+                + " osVer/" + (osVer == null || osVer.isEmpty() ? "5.1" : osVer)
+                + " network/2";
+    }
+
     /** 令牌来源由宿主注入，避免本类依赖 Android Context。 */
     public interface TokenStore {
         String accessKey();
@@ -140,6 +150,12 @@ public final class BiliAppSign {
                 int eq = pair.indexOf('=');
                 String k = eq >= 0 ? pair.substring(0, eq) : pair;
                 String v = eq >= 0 ? pair.substring(eq + 1) : "";
+                // WBI 是 web 身份的产物，bilimiao 的请求里不存在，必须剔除，
+                // 否则服务端可能按 web 规则校验 w_rid 而拒绝 appkey 签名。
+                if ("w_rid".equals(k) || "wts".equals(k) || "wbi".equals(k)
+                        || k.startsWith("dm_img") || "web_location".equals(k)) {
+                    continue;
+                }
                 try {
                     extra.put(URLDecoder.decode(k, "UTF-8"), URLDecoder.decode(v, "UTF-8"));
                 } catch (Exception e) {

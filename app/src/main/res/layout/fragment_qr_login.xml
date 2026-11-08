@@ -103,7 +103,7 @@
                     android:layout_height="35sp"
                     android:layout_marginHorizontal="@dimen/activity_padding_horizontal"
                     android:gravity="center_vertical"
-                    android:text="其他设备导入"
+                    android:text="账号 / 短信登录"
                     android:textAlignment="textStart"
                     android:textSize="13sp"
                     app:drawableEndCompat="@drawable/arrow_forward"

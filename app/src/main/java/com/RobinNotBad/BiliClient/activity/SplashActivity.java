@@ -77,13 +77,18 @@ public class SplashActivity extends Activity {
                     // wjbili: 手机端身份只依赖 access_key，跳过旧版 Cookie 刷新链
                     //（cookieInfo / correspondPath / refreshCsrf 每次启动要打 3 次网络请求）。
                     // 仅当从旧版本升级、只有 Cookie 而没有 access_key 时才保留兼容路径。
-                    if (SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "").isEmpty()
+                    boolean bilimiaoMode = SharedPreferencesUtil.getBoolean("wjbili_app_api", true);
+                    if (!bilimiaoMode
+                            && SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "").isEmpty()
                             && SharedPreferencesUtil.getLong("mid", 0) != 0) {
                         checkCookieRefresh();
                     }
 
-                    // 匿名 buvid3 / _uuid 等 Cookie 仍是 web 回落链路所需，保留
-                    CookiesApi.checkCookies();
+                    // bilimiao 未登录时不主动请求匿名 web Cookie，只发 buvid 头；
+                    // 只有显式关闭 bilimiao 模式时才保留原版 checkCookies()。
+                    if (!bilimiaoMode) {
+                        CookiesApi.checkCookies();
+                    }
 
                     String firstActivity = null;
                     String sortConf = SharedPreferencesUtil.getString(SharedPreferencesUtil.MENU_SORT, "");

@@ -27,10 +27,14 @@ public class SettingLaboratoryActivity extends RefreshListActivity {
         final List<SettingSection> sectionList = new ArrayList<>() {
             {
                 add(new SettingSection("title", "可用性", "", "", ""));
-                add(new SettingSection("switch", "手机端 API 通道（android_hd）", "wjbili_app_api",
-                        "当前身份：appkey dfca71928277209b / build 1450000 / BiliDroid 1.45.0。"
-                                + "所有 B 站读请求默认带手机客户端签名，失败自动回落 web。"
-                                + "真机可用 adb logcat -s wjbili-api 查看调用记录；被风控时可关闭此项", "true"));
+                add(new SettingSection("switch", "严格 bilimiao 身份（android_hd）", "wjbili_app_api",
+                        "appkey dfca71928277209b / build 1450000 / BiliDroid 1.45.0。"
+                                + "登录为 bilimiao 同款 passport 二维码/密码/短信，"
+                                + "所有 B 站读请求与登录共用同一身份，不再静默回落 web。"
+                                + "adb logcat -s wjbili-api 可查看调用记录", "true"));
+                add(new SettingSection("switch", "允许回落到 web 身份", "wjbili_allow_web_fallback",
+                        "默认关闭。开启后手机端接口报错时会换回 web Cookie 身份重试，"
+                                + "此时不再是纯 bilimiao 模式，仅在排障时使用", "false"));
                 add(new SettingSection("switch", "私信未读标记", SharedPreferencesUtil.PRIVATE_MSG_UNREAD_BADGE_ENABLE,
                         getString(R.string.desc_private_msg_unread_badge_enable), "false"));
 

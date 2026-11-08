@@ -190,7 +190,7 @@
         <activity
             android:name=".activity.settings.login.SpecialLoginActivity"
             android:exported="true"
-            android:label="特殊登录"
+            android:label="账号登录"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.user.FollowUsersActivity"

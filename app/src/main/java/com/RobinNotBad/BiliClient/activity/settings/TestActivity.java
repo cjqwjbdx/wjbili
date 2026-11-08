@@ -95,9 +95,7 @@ public class TestActivity extends BaseActivity {
 
         btn_cookies = findViewById(R.id.cookies);
         btn_cookies.setOnClickListener(view -> {
-            Intent intent = new Intent(this, SpecialLoginActivity.class);
-            intent.putExtra("login", false);
-            startActivity(intent);
+            startActivity(new Intent(this, SpecialLoginActivity.class));
         });
 
 

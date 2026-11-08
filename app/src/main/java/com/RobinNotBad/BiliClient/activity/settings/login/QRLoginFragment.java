@@ -24,8 +24,6 @@ import com.RobinNotBad.BiliClient.api.LoginApi;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.Logu;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
-import com.RobinNotBad.BiliClient.util.NetWorkUtil;
-import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
 import com.google.android.material.card.MaterialCardView;
 
 import org.json.JSONException;
@@ -199,20 +197,12 @@ public class QRLoginFragment extends Fragment {
                             break;
                         case 0:
                             this.cancel();
-                            CenterThreadPool.runOnUiThread(() -> scanStat.setText("正在处理登录……"));
-                            // 手机端身份：只保存 access_key / refresh_token / mid，不再依赖 Cookie 与 csrf
-                            JSONObject data = loginJson.getJSONObject("data");
-                            SharedPreferencesUtil.putString(SharedPreferencesUtil.access_key, data.getString("access_token"));
-                            SharedPreferencesUtil.putString(SharedPreferencesUtil.refresh_token, data.getString("refresh_token"));
-                            SharedPreferencesUtil.putLong(SharedPreferencesUtil.mid, data.getLong("mid"));
-                            SharedPreferencesUtil.putBoolean(SharedPreferencesUtil.cookie_refresh, false);
+                            // LoginApi 已按 bilimiao 的 LoginInfo 统一落盘 token_info + cookie_info。
+                            CenterThreadPool.runOnUiThread(() -> scanStat.setText("登录成功，正在进入……"));
+                            LoginApi.requestSSOs();
 
                             InstanceActivity instance = BiliTerminal.getInstanceActivityOnTop();
                             if (instance != null && !instance.isDestroyed()) instance.finish();
-
-                            NetWorkUtil.refreshHeaders();
-
-                            LoginApi.requestSSOs();
 
                             startActivity(new Intent(requireContext(), SplashActivity.class));
 

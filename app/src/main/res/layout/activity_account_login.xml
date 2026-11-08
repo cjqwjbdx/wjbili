@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".activity.settings.SettingUIActivity">
+    tools:context=".activity.settings.login.SpecialLoginActivity">
 
     <RelativeLayout
         android:id="@+id/top"
@@ -23,7 +23,7 @@
             android:layout_toStartOf="@id/timeText"
             android:layout_toLeftOf="@id/timeText"
             android:lines="1"
-            android:text="@string/pagename_login_special"
+            android:text="账号登录"
             android:textStyle="bold"
             app:drawableStartCompat="@drawable/arrow_back" />
 
@@ -35,7 +35,6 @@
             android:layout_marginVertical="3dp"
             android:layout_alignParentRight="true"
             android:layout_alignParentEnd="true" />
-
     </RelativeLayout>
 
     <com.RobinNotBad.BiliClient.ui.widget.RotaryScrollView
@@ -55,38 +54,69 @@
                 android:id="@+id/desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/special_login_desc"
-                android:textSize="12sp" />
+                android:text="与 bilimiao 相同的 android_hd 登录方式。密码与验证码仅用于 B 站 passport 接口，不会保存在本机。"
+                android:textSize="12sp"
+                tools:ignore="HardcodedText" />
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/copy"
+                android:id="@+id/switchMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="6dp">
 
                 <TextView
+                    android:id="@+id/switchModeText"
                     android:layout_width="match_parent"
                     android:layout_height="35sp"
-                    android:layout_marginHorizontal="8dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/btn_login_copy"
-                    android:textAlignment="center"
+                    android:gravity="center"
+                    android:text="切换到短信登录"
                     android:textSize="13sp"
-                    tools:ignore="RtlCompat" />
+                    tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
 
             <EditText
-                android:id="@+id/loginInput"
+                android:id="@+id/accountInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/background_edittext"
+                android:hint="账号 / 手机号"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:minHeight="40dp"
+                android:padding="8dp"
+                android:textSize="13sp"
+                tools:ignore="HardcodedText" />
+
+            <EditText
+                android:id="@+id/secretInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:background="@drawable/background_edittext"
-                android:hint="@string/hint_login_cookies"
+                android:hint="密码"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
                 android:minHeight="40dp"
                 android:padding="8dp"
-                android:text=""
                 android:textSize="13sp"
-                android:inputType="textMultiLine" />
+                tools:ignore="HardcodedText" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/sendCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="35sp"
+                    android:gravity="center"
+                    android:text="发送验证码"
+                    android:textSize="13sp"
+                    tools:ignore="HardcodedText" />
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/confirm"
@@ -97,13 +127,10 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="35sp"
-                    android:layout_marginHorizontal="8dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/btn_login_confirm"
-                    android:textAlignment="textEnd"
+                    android:gravity="center"
+                    android:text="登录"
                     android:textSize="13sp"
-                    app:drawableEndCompat="@drawable/arrow_forward"
-                    tools:ignore="RtlCompat" />
+                    tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
@@ -115,16 +142,11 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="35sp"
-                    android:layout_marginHorizontal="8dp"
-                    android:gravity="center_vertical"
-                    android:text="@string/btn_login_refuse"
-                    android:textAlignment="textEnd"
+                    android:gravity="center"
+                    android:text="返回扫码登录"
                     android:textSize="13sp"
-                    app:drawableEndCompat="@drawable/arrow_forward"
-                    tools:ignore="RtlCompat" />
+                    tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-
     </com.RobinNotBad.BiliClient.ui.widget.RotaryScrollView>
-
 </RelativeLayout>

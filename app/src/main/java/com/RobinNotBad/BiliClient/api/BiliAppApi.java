@@ -1,5 +1,6 @@
 package com.RobinNotBad.BiliClient.api;
 
+import com.RobinNotBad.BiliClient.util.BiliRsa;
 import com.RobinNotBad.BiliClient.util.NetWorkUtil;
 
 import org.json.JSONArray;
@@ -10,29 +11,38 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * 手机客户端（android_hd）REST 接口集合。
+ * bilimiao2 的 REST 接口集合（android_hd 客户端身份，GPL-3.0）。
  *
- * <p>与 {@code ConfInfoApi.signWBI / Cookie 体系} 完全独立，所有请求经
- * {@link BiliAppSign} 注入 appkey 公共参数并签名，请求头走
- * {@link NetWorkUtil#appHeaders()}。
+ * <p>身份层完全对齐 {@code network/ApiHelper.kt}：所有请求经
+ * {@link BiliAppSign#buildParams} 注入 appkey / build / mobi_app / statistics /
+ * c_locale / s_locale / ts / access_key / mid 并重算 sign；请求头由
+ * {@link NetWorkUtil#appHeaders()} 对齐 {@code network/MiaoHttp.kt}。
  *
- * <p>移植参考：bilimiao2 的 {@code apis/{AuthApi, PlayerAPI, VideoAPI}.kt}
- * 与 {@code network/{ApiHelper, MiaoHttp}.kt}（GPL-3.0）。
+ * <p>登录接口逐条对齐 {@code apis/AuthApi.kt}：
+ * <ul>
+ *   <li>二维码：{@code /x/passport-tv-login/qrcode/auth_code} + {@code /qrcode/poll}
+ *       （bilimiao 原样使用，客户端标识 android_hd）</li>
+ *   <li>密码：{@code /x/passport-login/web/key} + {@code /x/passport-login/oauth2/login}</li>
+ *   <li>短信：{@code /x/passport-login/sms/send} + {@code /x/passport-login/login/sms}</li>
+ * </ul>
+ * 三种方式拿到的都是同一份 {@code LoginInfo}，统一交给 {@link BiliAuth#saveLoginInfo} 落盘。
  *
- * <p>本轮只把「登录 + 取流 + 详情/搜索」切到手机端身份；其余 api/* 类暂时
- * 继续走 web WBI 身份，两套并存，保证增量迁移期间工程可编译。
+ * <p>注意：B 站没有「纯手机版 /x/v2/account 扫码登录」接口；bilimiao 源码
+ * {@code ApiHelper.kt:27} 明确写着「APP 版的 APP_KEY 无法使用二维码登录，
+ * 现统一使用 HD 版的 APP_KEY」。所以登录与取数必须共用这一对 appkey。
  */
 public final class BiliAppApi {
 
     public static final String APP_BASE = "https://app.bilibili.com";
     public static final String API_BASE = "https://api.bilibili.com";
-    public static final String TV_QR_BASE = "https://passport.bilibili.com/x/passport-tv-login/qrcode/";
+    public static final String PASSPORT = "https://passport.bilibili.com/";
+    public static final String PASSPORT_QR_BASE = PASSPORT + "x/passport-tv-login/qrcode/";
+    public static final String PASSPORT_LOGIN_BASE = PASSPORT + "x/passport-login/";
 
     /** 默认清晰度：360P（16）。512 MB 设备不要上 720P 以上。 */
     public static final int DEFAULT_QN = 16;
@@ -45,8 +55,6 @@ public final class BiliAppApi {
     /**
      * UGC 视频取单文件 MP4 直链（fnval=1），交给外置播放器。
      * 相比 DASH 不需要音视频分离合并，也不占用 ijkplayer 的 native 解码内存。
-     *
-     * @return durl[0].url；接口报错或没有 durl 时抛 IOException
      */
     public static String getMp4Url(String aid, String cid, int qn) throws IOException, JSONException {
         Map<String, String> p = new LinkedHashMap<>();
@@ -69,9 +77,7 @@ public final class BiliAppApi {
         return durl.getJSONObject(0).getString("url");
     }
 
-    /**
-     * 番剧取单文件 MP4 直链。pgc 接口返回体可能是 result 或 data，做兼容。
-     */
+    /** 番剧取单文件 MP4 直链。pgc 接口返回体可能是 result 或 data，做兼容。 */
     public static String getBangumiMp4Url(String epId, int qn) throws IOException, JSONException {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("ep_id", epId);
@@ -101,13 +107,26 @@ public final class BiliAppApi {
 
     // ---------------------------------------------------------------- 移动端业务接口
 
-    /** app.bilibili.com/x/v2/view：注意返回结构与 web 端 x/web-interface/view 不同。 */
+    /** 对齐 BiliApiService.biliApp("x/v2/view")：返回结构与 web 端不同，供后续迁移使用。 */
     public static JSONObject getAppView(String aid) throws IOException, JSONException {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("aid", aid);
-        JSONObject root = getJson(BiliAppSign.url(APP_BASE + "/x/v2/view", p));
-        requireCodeZero(root, "x/v2/view");
-        return root;
+        return getJson(BiliAppSign.url(APP_BASE + "/x/v2/view", p));
+    }
+
+    /** 对齐 BiliApiService.biliApp("x/v2/feed/index")：bilimiao 首页推荐专有路径。 */
+    public static JSONObject feedIndex(int idx, String pull) throws IOException, JSONException {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("idx", String.valueOf(idx));
+        if (pull != null && !pull.isEmpty()) {
+            p.put("pull", pull);
+        }
+        return getJson(BiliAppSign.url(APP_BASE + "/x/v2/feed/index", p));
+    }
+
+    /** 对齐 BiliApiService.biliApp("x/v2/account/mine")：登录后取账号信息。 */
+    public static JSONObject accountMine() throws IOException, JSONException {
+        return getJson(BiliAppSign.url(APP_BASE + "/x/v2/account/mine", null));
     }
 
     /** app.bilibili.com/x/v2/search：字段名需真机核对，先作为迁移示例。 */
@@ -116,24 +135,25 @@ public final class BiliAppApi {
         p.put("keyword", keyword);
         p.put("page", String.valueOf(page));
         p.put("from_source", "app_search");
-        JSONObject root = getJson(BiliAppSign.url(APP_BASE + "/x/v2/search", p));
-        requireCodeZero(root, "x/v2/search");
-        return root;
+        return getJson(BiliAppSign.url(APP_BASE + "/x/v2/search", p));
     }
 
     /**
-     * 以手机客户端身份请求一个原版 web 接口（路径与返回结构都不变）。
-     * 用于搜索 / 推荐 / 详情等尚未重写 Model 的接口增量迁移。
+     * 以 android_hd 身份请求一个已有的 B 站 URL（路径与返回结构不变）。
+     * 对齐 bilimiao 的 {@code BiliApiService.createUrl()}：给 URL 追加 createParams 签名串。
      */
     public static JSONObject webViaApp(String existingUrl) throws IOException, JSONException {
         return getJson(BiliAppSign.signExistingUrl(existingUrl));
     }
 
-    // ---------------------------------------------------------------- TV 扫码登录
+    // ---------------------------------------------------------------- 二维码登录
+    // 对齐 AuthApi.kt:304-334。路径名含 passport-tv-login 是 B 站给 HD/大屏客户端
+    // 用的扫码接口，bilimiao 原样使用；客户端身份是 android_hd 而非 TV 固件。
 
     public static final class QrTicket {
         public final String authCode;
         public final String qrUrl;
+        /** bilimiao 用 getBilibiliBuvid() 作为 local_id，同一设备保持稳定。 */
         public final String localId;
 
         QrTicket(String authCode, String qrUrl, String localId) {
@@ -143,43 +163,103 @@ public final class BiliAppApi {
         }
     }
 
-    /**
-     * 申请 TV 扫码二维码。对齐 AuthApi.kt:310：
-     * POST 裸 URL（不带 query 签名），formBody 带完整 createParams，header APP-KEY=android_hd。
-     *
-     * @param buvid 设备本地 id；传空时生成一个稳定的随机值
-     */
-    public static QrTicket requestAuthCode(String buvid) throws IOException, JSONException {
-        String localId = (buvid == null || buvid.isEmpty()) ? UUID.randomUUID().toString() : buvid;
+    /** POST 裸 URL（不带 query 签名），formBody 带完整 createParams，header APP-KEY=android_hd。 */
+    public static QrTicket requestAuthCode() throws IOException, JSONException {
         Map<String, String> form = new LinkedHashMap<>();
-        form.put("local_id", localId);
-        form.put("login_session_id", UUID.randomUUID().toString());
+        form.put("local_id", BiliAuth.buvid());
+        form.put("login_session_id", BiliAuth.uuid());
         form.put("spm_id", "from_spmid");
 
-        JSONObject root = postJson(TV_QR_BASE + "auth_code", BiliAppSign.form(form));
+        JSONObject root = postJson(PASSPORT_QR_BASE + "auth_code", BiliAppSign.form(form));
         requireCodeZero(root, "qrcode/auth_code");
         JSONObject data = root.getJSONObject("data");
-        return new QrTicket(data.getString("auth_code"), data.getString("url"), localId);
+        return new QrTicket(data.getString("auth_code"), data.getString("url"), BiliAuth.buvid());
     }
 
     /**
-     * 轮询扫码状态。对齐 AuthApi.kt:327：
-     * URL 本身带一套默认公共参数签名，formBody 再带一套业务参数签名。
+     * 轮询扫码状态。对齐 AuthApi.kt:327：URL 带一套默认公共参数签名，
+     * formBody 再带一套业务参数签名。
      *
-     * @return 原始 JSON。常见 code：86039 未扫 / 86090 已扫待确认 / 86038 失效 / 0 成功
-     *         （成功时 data 内含 mid、access_token、refresh_token、expires_in）
+     * @return 原始 JSON。code：86039 未扫 / 86090 已扫待确认 / 86038 失效 / 0 成功
      */
     public static JSONObject poll(String authCode, String localId) throws IOException, JSONException {
-        String url = BiliAppSign.url(TV_QR_BASE + "poll", null);
+        String url = BiliAppSign.url(PASSPORT_QR_BASE + "poll", null);
         Map<String, String> form = new LinkedHashMap<>();
-        form.put("local_id", localId == null ? "" : localId);
+        form.put("local_id", localId == null ? BiliAuth.buvid() : localId);
         form.put("auth_code", authCode);
         return postJson(url, BiliAppSign.form(form));
     }
 
-    /** access_key 过期续期（passport oauth2）。 */
+    // ---------------------------------------------------------------- 密码登录
+    // 对齐 AuthApi.kt:73-127 + RSAUtil.kt。
+
+    /** 取 RSA 公钥与盐，对齐 AuthApi.webKey()。 */
+    public static JSONObject webKey() throws IOException, JSONException {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("disable_rcmd", "0");
+        p.put("local_id", BiliAuth.buvid());
+        return getJson(BiliAppSign.url(PASSPORT + "x/passport-login/web/key", p));
+    }
+
+    /**
+     * 用户名/邮箱/手机号 + 密码登录，对齐 AuthApi.oauth2Login()。
+     * 返回原始 JSON：data.token_info 存在即登录成功；data.url 含 tmp_token 表示需要二次验证。
+     */
+    public static JSONObject passwordLogin(String username, String password) throws Exception {
+        JSONObject keyRoot = webKey();
+        requireCodeZero(keyRoot, "passport-login/web/key");
+        JSONObject keyData = keyRoot.optJSONObject("data");
+        if (keyData == null) {
+            throw new IOException("web/key 未返回 data");
+        }
+        String encrypted = BiliRsa.password(password,
+                keyData.getString("key"), keyData.getString("hash"));
+
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("disable_rcmd", "0");
+        form.put("local_id", BiliAuth.buvid());
+        form.put("username", username);
+        form.put("password", encrypted);
+        return postJson(PASSPORT_LOGIN_BASE + "oauth2/login", BiliAppSign.form(form));
+    }
+
+    // ---------------------------------------------------------------- 短信登录
+    // 对齐 AuthApi.kt:245-301。
+
+    /** 发送短信验证码。返回 data.captcha_key 供 smsLogin 使用。 */
+    public static JSONObject smsLoginSend(String cid, String tel) throws IOException, JSONException {
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("cid", cid);
+        form.put("tel", tel);
+        form.put("local_id", BiliAuth.buvid());
+        return postJson(PASSPORT_LOGIN_BASE + "sms/send", BiliAppSign.form(form));
+    }
+
+    /** 短信验证码登录。password 字段是随机 16 位串的 RSA 密文（bilimiao 同款）。 */
+    public static JSONObject smsLogin(String cid, String tel, String code, String captchaKey)
+            throws Exception {
+        JSONObject keyRoot = webKey();
+        requireCodeZero(keyRoot, "passport-login/web/key");
+        JSONObject keyData = keyRoot.optJSONObject("data");
+        if (keyData == null) {
+            throw new IOException("web/key 未返回 data");
+        }
+        String random = BiliAuth.uuid().substring(0, 16);
+        String encrypted = BiliRsa.encrypt(random, keyData.getString("key"));
+
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("cid", cid);
+        form.put("tel", tel);
+        form.put("code", code);
+        form.put("captcha_key", captchaKey == null ? "" : captchaKey);
+        form.put("local_id", BiliAuth.buvid());
+        form.put("password", encrypted);
+        return postJson(PASSPORT_LOGIN_BASE + "login/sms", BiliAppSign.form(form));
+    }
+
+    /** access_key 过期续期，对齐 AuthApi.refreshToken()（bilimiao 中暂未调用）。 */
     public static JSONObject refreshToken(String refreshToken) throws IOException, JSONException {
-        String url = BiliAppSign.url("https://passport.bilibili.com/api/oauth2/refreshToken", null);
+        String url = BiliAppSign.url(PASSPORT + "api/oauth2/refreshToken", null);
         Map<String, String> form = new LinkedHashMap<>();
         form.put("refresh_token", refreshToken);
         return postJson(url, BiliAppSign.form(form));

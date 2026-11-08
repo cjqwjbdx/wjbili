@@ -10,7 +10,6 @@ import android.view.View;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.activity.settings.login.LoginActivity;
-import com.RobinNotBad.BiliClient.activity.settings.login.SpecialLoginActivity;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
@@ -31,30 +30,16 @@ public class SettingMainActivity extends InstanceActivity {
         asyncInflate(R.layout.activity_setting_main, ((layoutView, id) -> {
             Log.e("debug", "进入设置页");
 
-            //查看登录信息
+            // bilimiao 登录入口：二维码 / 密码 / 短信，均为同一个 android_hd 身份
             MaterialCardView login_cookie = findViewById(R.id.login_cookie);
-            login_cookie.setOnClickListener(view -> {
-                Intent intent = new Intent();
-                intent.setClass(this, SpecialLoginActivity.class);
-                intent.putExtra("login", false);
-                startActivity(intent);
-            });
+            login_cookie.setOnClickListener(view -> startActivity(new Intent(this, LoginActivity.class)));
 
             //登录
             MaterialCardView login = findViewById(R.id.login);
             if (SharedPreferencesUtil.getLong("mid", 0) == 0) {
                 login_cookie.setVisibility(View.GONE);
                 login.setVisibility(View.VISIBLE);
-                login.setOnClickListener(view -> {
-                    Intent intent = new Intent();
-                    if (Build.VERSION.SDK_INT >= 19)
-                        intent.setClass(this, LoginActivity.class);   //去扫码登录页面
-                    else {
-                        intent.setClass(this, SpecialLoginActivity.class);   //4.4以下系统去特殊登录页面
-                        intent.putExtra("login", true);
-                    }
-                    startActivity(intent);
-                });
+                login.setOnClickListener(view -> startActivity(new Intent(this, LoginActivity.class)));
             }
 
             //播放器选择

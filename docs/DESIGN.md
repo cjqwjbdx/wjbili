@@ -2,6 +2,8 @@
 
 > 状态：**已批准**。上游方案 `哔哩终端魔改方案_512MB_Android5.md v2` 已由用户审阅，本文件按 2026-11-08 确认的新范围修订，作为本工程内的设计基线。
 > 路径：`$PROJECT_DIR`
+>
+> **0.3.0 修订（2026-11-08）**：本文 §3 / §6 / §10 中「两套身份并存、web 自动回落、TV 登录」为第一/二轮历史状态，已被 0.3.0 的「单一 android_hd 身份」取代。当前实现以文末 **§12** 为准。
 
 ---
 
@@ -182,3 +184,46 @@ v2 建议「把 32 个 Api 砍到 8 个」。用户本轮明确改为：
 ## 11. 许可证
 
 上游 BiliClient 与 bilimiao2 均为 **GPL-3.0**，协议兼容。本工程实际复制了常量、签名逻辑与接口定义，须保留上游版权声明并注明来源；分发衍生 APK 时需以 GPL-3.0 提供对应源码。工程根目录 `LICENSE` 为上游原文件。
+
+---
+
+## 12. 0.3.0：严格对齐 bilimiao 的登录与身份体系
+
+### 12.1 事实核查结论（源码级）
+
+| 问题 | bilimiao2 源码事实 |
+|---|---|
+| 二维码登录 URL | `AuthApi.kt:310` `https://passport.bilibili.com/x/passport-tv-login/qrcode/auth_code`；`:327` `.../qrcode/poll` |
+| 是否存在 `x/v2/account/qrcode/*` | 不存在。唯一 `x/v2/account/mine` 是登录后取用户信息 |
+| 客户端身份 | `mobi_app=android_hd`、`APP-KEY: android_hd`、`appId=5`（`BiliGRPCConfig.kt` 注释「5为安卓平板APP」） |
+| 登录 appkey 与取数 appkey | 同一对 `dfca71928277209b / b5475a88…`，`createParams` 默认值统一注入 |
+| 为何不用 `1d8b6e7d45233436` | `ApiHelper.kt:27`：「APP 版的 APP_KEY 无法使用二维码登录」；全项目无该 key 的调用 |
+| 是否存在 WBI | `bilimiao-comm` 全目录 `wbi` / `w_rid` 零命中；推荐用 `x/web-interface/index/top/feed/rcmd`（非 wbi） |
+| 登录态存储 | `filesDir/auth_hd`（AES 加密）+ `CookieManager`；REST 用 `access_key` 参数，gRPC 用 `authorization: identify_v1` |
+
+结论：**「登录走 TV」不是另搞一套，而是照抄 bilimiao 的必然结果**。B 站没有纯手机版扫码登录接口，
+路径名 `passport-tv-login` 只是历史命名，客户端标识是 android_hd。措辞已在本版统一改为
+「bilimiao 同款 HD 客户端扫码登录」。
+
+### 12.2 本版实现
+
+1. `BiliAuth`：稳定 buvid（`XY` + 35 位大写，对齐 `generateBuvid`）、`uuid()`、统一
+   `saveLoginInfo()` 解析 token_info / cookie_info（抽出 `bili_jct` 作 csrf、`DedeUserID` 兜底 mid）、
+   `clear()`。三种登录方式共用。
+2. `BiliRsa`：对齐 `RSAUtil.kt`，用于密码登录与短信登录的 `password` 字段。
+3. `BiliAppApi` 登录段：QR 用稳定 `local_id` + 无横线 `login_session_id`；新增
+   `x/passport-login/web/key`、`oauth2/login`、`sms/send`、`login/sms`；新增
+   `x/v2/feed/index`、`x/v2/account/mine` 等 bilimiao 专有路径方法（未替换现有列表解析）。
+4. `LoginActivity` 保留二维码页；`SpecialLoginActivity` 改为账号密码 / 短信登录页；
+   删除 `activity_login_special.xml` 与 web Cookie 导入导出。
+5. `NetWorkUtil.appHeaders()` 对齐 `MiaoHttp.buildRequest()`。
+6. 去 web 残留：`signWBI` 短路、`/wbi/` → `/`、剔除 `w_rid/wts/web_location/dm_img*`、
+   跳过 `CookiesApi.checkCookies()` 与旧版 Cookie 刷新链。
+7. `BiliAppFallback` 默认严格模式；`wjbili_allow_web_fallback` 默认 false，仅排障时开启。
+
+### 12.3 真机待验证
+
+- 非 WBI 老路径（`x/player/playurl`、`x/web-interface/index/top/feed/rcmd`、
+  `x/v2/reply/main` 等）在 2026 年是否仍全部可用；若个别接口返回 -412，可临时打开回落开关定位。
+- 密码 / 短信登录可能触发极验二次验证（小屏无 WebView 极验组件），此时应改用二维码登录。
+- `adb logcat -s wjbili-api` 检查请求路径与身份；`adb shell dumpsys meminfo` 对比 PSS。

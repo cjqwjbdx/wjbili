@@ -6,6 +6,7 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 
 import com.RobinNotBad.BiliClient.api.BiliAppSign;
+import com.RobinNotBad.BiliClient.api.BiliAuth;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -479,20 +480,28 @@ public class NetWorkUtil {
      *
      * <p>webHeaders 保持不变：尚未迁移的 api/* 类继续走 web WBI 身份，两套并存。
      */
+    /** 对齐 bilimiao MiaoHttp.buildRequest()：UA / Referer / APP-KEY / env / buvid / x-bili-mid / Cookie。 */
     public static ArrayList<String> appHeaders() {
         ArrayList<String> h = new ArrayList<>();
         h.add("User-Agent");
-        h.add(BiliAppSign.USER_AGENT);
+        h.add(BiliAppSign.userAgent(Build.MODEL, Build.VERSION.RELEASE));
         h.add("Referer");
         h.add("https://www.bilibili.com/");
         h.add("APP-KEY");
         h.add(BiliAppSign.APP_KEY_NAME);
         h.add("env");
         h.add("prod");
-        String ak = SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "");
-        if (ak != null && !ak.isEmpty()) {
+        h.add("buvid");
+        h.add(BiliAuth.buvid());
+        long mid = SharedPreferencesUtil.getLong(SharedPreferencesUtil.mid, 0);
+        if (mid != 0) {
             h.add("x-bili-mid");
-            h.add(String.valueOf(SharedPreferencesUtil.getLong(SharedPreferencesUtil.mid, 0)));
+            h.add(String.valueOf(mid));
+        }
+        String cookie = BiliAuth.cookie();
+        if (!cookie.isEmpty()) {
+            h.add("Cookie");
+            h.add(cookie);
         }
         return h;
     }

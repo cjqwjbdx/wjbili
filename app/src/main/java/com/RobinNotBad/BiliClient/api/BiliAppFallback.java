@@ -21,8 +21,9 @@ import java.util.ArrayList;
  * 接口路径与返回结构不变，现有 Model 可直接复用；这与 bilimiao2 的 REST 通道
  * （ApiHelper.createParams + MiaoHttp）是同一套身份体系。
  *
- * <p>若返回 {@code code != 0}（风控 / -412 / 参数不被接受）或抛异常，自动回落到
- * 原版 web 链路，保证列表不会因风控变空。开关 {@code wjbili_app_api} 默认 true。
+ * <p>严格模式（默认）：清掉 web WBI 签名与 {@code /wbi/} 路径段，只以 android_hd
+ * 身份发出请求；即使返回错误也保持同一身份，绝不静默换回 web Cookie。
+ * 排障时可关闭 {@code wjbili_app_api}，或打开 {@code wjbili_allow_web_fallback}。
  *
  * <p>注意：gRPC PlayView（app.bilibili.com 的 protobuf 专有接口）未接入，
  * 播放走 {@code fnval=1} 的 appkey REST 直链。
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 public final class BiliAppFallback {
 
     private static final String SWITCH_KEY = "wjbili_app_api";
+    private static final String FALLBACK_KEY = "wjbili_allow_web_fallback";
     private static final String TAG = "wjbili-api";
 
     private BiliAppFallback() {
@@ -48,29 +50,42 @@ public final class BiliAppFallback {
 
     private static JSONObject getInternal(String url, ArrayList<String> webHeaders)
             throws IOException, JSONException {
-        if (SharedPreferencesUtil.getBoolean(SWITCH_KEY, true) && isBiliApi(url)) {
-            try {
-                // 脱敏日志：只输出身份与路径，不输出 access_key / sign 等凭据。
-                // 真机可用 adb logcat -s wjbili-api 验证确实走的是手机端通道。
-                Log.i(TAG, "app-api " + BiliAppSign.APP_KEY_NAME + "/" + BiliAppSign.APP_KEY
-                        + " build/" + BiliAppSign.BUILD + " -> " + pathOnly(url));
-                JSONObject app = BiliAppApi.webViaApp(url);
-                if (app != null && app.optInt("code", -1) == 0 && !app.isNull("data")) {
-                    return app;
-                }
-                Logu.v(TAG, "手机端通道未返回有效数据，回落 web：" + pathOnly(url));
-            } catch (Throwable t) {
-                // 网络错误 / JSON 异常 / 风控一律回落，不把异常抛给 UI 线程
-                Logu.v(TAG, "手机端通道异常，回落 web：" + t.getClass().getSimpleName());
-            }
+        boolean appMode = SharedPreferencesUtil.getBoolean(SWITCH_KEY, true);
+        if (!appMode) {
+            // 显式关闭时才使用原版 web WBI/Cookie 身份（排障用）。
+            return webHeaders == null ? NetWorkUtil.getJson(url) : NetWorkUtil.getJson(url, webHeaders);
         }
-        return webHeaders == null ? NetWorkUtil.getJson(url) : NetWorkUtil.getJson(url, webHeaders);
+        if (!isBiliApi(url)) {
+            // 自有服务器（api.biliterminal.cn 等）不能套 B 站 appkey 签名。
+            return webHeaders == null ? NetWorkUtil.getJson(url) : NetWorkUtil.getJson(url, webHeaders);
+        }
+        String appUrl = normalizeUrl(url);
+        Log.i(TAG, "bilimiao " + BiliAppSign.APP_KEY_NAME + "/" + BiliAppSign.APP_KEY
+                + " build/" + BiliAppSign.BUILD + " -> " + pathOnly(appUrl));
+        JSONObject app = BiliAppApi.webViaApp(appUrl);
+        if (app == null) {
+            throw new IOException("手机端接口返回空响应：" + pathOnly(url));
+        }
+        if (app.optInt("code", -1) != 0 || app.isNull("data")) {
+            Log.w(TAG, "手机端接口未返回有效数据 code=" + app.optInt("code", -1)
+                    + " msg=" + app.optString("message") + " -> " + pathOnly(url));
+            if (SharedPreferencesUtil.getBoolean(FALLBACK_KEY, false)) {
+                Log.w(TAG, "已开启兼容开关，换回 web 身份重试：" + pathOnly(url));
+                return webHeaders == null ? NetWorkUtil.getJson(url) : NetWorkUtil.getJson(url, webHeaders);
+            }
+            // 严格模式：保持手机端身份，把原始错误交给上层显示，绝不静默切换身份。
+        }
+        return app;
     }
 
-    /** 自有服务器（api.biliterminal.cn）等不能套 B 站 appkey 签名。 */
+    /** 只有 B 站自有域名才套 appkey 签名；第三方代理/自有服务器保持原样。 */
     private static boolean isBiliApi(String url) {
-        return url != null && (url.contains("bilibili.com")
-                || url.contains("biliapi.net") || url.contains("biliapi.com"));
+        return url != null && url.contains("bilibili.com");
+    }
+
+    /** bilimiao 使用非 WBI 老路径：x/player/playurl、x/web-interface/index/top/feed/rcmd 等。 */
+    private static String normalizeUrl(String url) {
+        return url.replace("/wbi/", "/");
     }
 
     private static String pathOnly(String url) {
