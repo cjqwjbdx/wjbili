@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/.idea/*
+.DS_Store
+/build
+*/build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.androidide
+
+# wjbili：本地补齐的便携构建工具链（JDK 17 等，可随时删除）
+.tools/
+
+# 签名密钥
+*.jks
+*.keystore
+Thumbs.db

@@ -1,0 +1,129 @@
+plugins {
+    id 'com.android.application'
+}
+
+int betaVer = 0 //如果为0则是正式版
+
+android {
+
+    namespace 'com.RobinNotBad.BiliClient'
+    //noinspection GradleDependency
+    compileSdk 33
+
+    sourceSets {
+        main{
+            jniLibs.srcDirs = ['libs']
+            java {
+                exclude '**/GeetestUtil.java'
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId "com.RobinNotBad.BiliClient"
+        // wjbili: 目标设备是 Android 5.0。API 21 起 ART 原生支持多 dex，
+        // 因此可去掉 androidx.multidex 依赖与 MultiDex.install（已在 BiliTerminal 中删除）。
+        minSdk 21
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 26
+        versionCode 1
+        versionName "0.1.0-wjbili"
+
+        if (betaVer) {
+            versionName += "-BETA" + betaVer
+        }
+
+        // 保留多 dex：用户要求保留除直播/弹幕外全部功能，debug 不 minify 时方法数会超 65K。
+        // minSdk 21 下由 ART 原生加载，无需 androidx.multidex 支持库。
+        multiDexEnabled true
+
+        ndk {
+            // 只打 armeabi-v7a：x86/mips 对目标设备无用，且会显著增大 APK 与安装后占用
+            abiFilters 'armeabi-v7a'
+        }
+
+        resConfigs 'zh'
+    }
+
+    signingConfigs {
+        release {
+            def localProps = project.rootProject.file("local.properties")
+            if (localProps.exists() && new Properties() {{
+                load(localProps.newDataInputStream())
+            }}.hasProperty("KEY_PATH")) {
+                storeFile file(pro.getProperty("KEY_PATH") != null ? pro.getProperty("KEY_PATH") : "key.jks")
+                storePassword pro.getProperty("KEY_PASSWORD")
+                keyAlias pro.getProperty("ALIAS_NAME")
+                keyPassword pro.getProperty("ALIAS_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            buildConfigField "boolean", "BETA", String.valueOf(betaVer > 0)
+            buildConfigField "boolean", "LOG_DEBUG", "true"
+            shrinkResources true
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            def localProps = project.rootProject.file("local.properties")
+            if (localProps.exists() && new Properties() {{
+                load(localProps.newDataInputStream())
+            }}.hasProperty("KEY_PATH")) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            buildConfigField "boolean", "BETA", String.valueOf(betaVer > 0)
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_9
+        targetCompatibility JavaVersion.VERSION_1_9
+    }
+
+    packagingOptions {
+        exclude 'META-INF/androidx.cardview_cardview.version'
+    }
+    buildFeatures {
+        viewBinding false
+    }
+}
+
+dependencies {
+    //noinspection GradleDependency
+    implementation 'com.google.zxing:core:3.3.0'
+    //noinspection GradleDependency
+    implementation 'androidx.appcompat:appcompat:1.5.1'
+    //noinspection GradleDependency
+    implementation 'com.google.android.material:material:1.9.0'
+    //noinspection GradleDependency
+    implementation 'com.squareup.okhttp3:okhttp:3.12.1'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'com.github.bumptech.glide:glide:4.13.2'
+    implementation 'com.github.bumptech.glide:okhttp3-integration:4.13.2'
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.13.2'
+    //noinspection GradleDependency
+    implementation 'org.jsoup:jsoup:1.10.2'
+    //noinspection GradleCompatible
+    implementation 'com.github.chrisbanes:PhotoView:2.3.0'
+    implementation 'org.greenrobot:eventbus:3.2.0'
+    // Geetest（目前没用到）
+    //implementation 'com.geetest.sensebot:sensebot:4.4.2.1'
+    //danmaku
+    //implementation 'com.github.ctiao:DanmakuFlameMaster:0.9.25'
+    //implementation 'com.github.ctiao:ndkbitmap-armv7a:0.9.21'
+    //implementation 'com.github.ctiao:ndkbitmap-x86:0.9.21'
+    //ijk
+    implementation project(path: ':ijkplayer-java')
+    implementation project(path: ':DanmakuFlameMaster')
+    implementation project(path: ':brotlij')
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    // wjbili 已移除（全工程零 Java 引用）：
+    //   androidx.asynclayoutinflater / androidx.multidex / org.brotli:dec / brotli4j
+    // 后两者还带 native .so，在 512 MB 设备上是纯负担。
+    // 本地模块 :brotlij 保留：PlayerDanmuClientListener 用 com.netease.hearttouch.brotlij.Brotli。
+    implementation 'com.google.protobuf:protobuf-javalite:3.21.12'
+}

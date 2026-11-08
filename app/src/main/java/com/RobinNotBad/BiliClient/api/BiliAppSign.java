@@ -1,0 +1,166 @@
+package com.RobinNotBad.BiliClient.api;
+
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * B 站手机客户端（android_hd）appkey 签名层。
+ *
+ * <p>移植自 bilimiao2 的 {@code bilimiao-comm/.../network/ApiHelper.kt}（GPL-3.0），
+ * 对齐其 {@code createParams()} 与 {@code getSing(Map, secret)}：
+ * 静态 appkey/appsec + 公共参数 + 对 "k=URLEncode(v)" 字符串排序拼接 + MD5。
+ *
+ * <p>本类刻意保持纯 Java、零 Android 依赖，便于用 javac 单独编译验证；
+ * 登录凭据由宿主通过 {@link TokenStore} 注入。
+ *
+ * <p><b>重要：</b>登录与后续请求必须使用同一套 appkey。全工程只用 HD 这一对，
+ * 不要与 {@code 1d8b6e7d45233436}（普通安卓版）混用——APP 版 appkey 无法走 TV 扫码登录。
+ */
+public final class BiliAppSign {
+
+    public static final String APP_KEY = "dfca71928277209b";
+    private static final String APP_SECRET = "b5475a8825547a4fc26c7d518eaaa02e";
+
+    public static final String APP_KEY_NAME = "android_hd";
+    public static final String MOBI_APP = "android_hd";
+    public static final String BUILD = "1450000";
+    public static final String VERSION = "1.45.0";
+    public static final String STATISTICS =
+            "{\"appId\":5,\"platform\":3,\"version\":\"1.45.0\",\"abtest\":\"\"}";
+    public static final String USER_AGENT =
+            "Mozilla/5.0 BiliDroid/1.45.0 (bbcallen@gmail.com) os/android "
+                    + "mobi_app/android_hd build/1450000 channel/bili innerVer/1450000 network/2";
+
+    /** 令牌来源由宿主注入，避免本类依赖 Android Context。 */
+    public interface TokenStore {
+        String accessKey();
+        String mid();
+    }
+
+    private static volatile TokenStore tokenStore;
+
+    public static void setTokenStore(TokenStore store) {
+        tokenStore = store;
+    }
+
+    private BiliAppSign() {
+    }
+
+    /**
+     * 生成含公共参数与 sign 的完整参数表（值仍为原文，拼 URL/form 时再编码）。
+     * 与 ApiHelper.createParams 一致：未登录不注入 access_key/mid。
+     */
+    public static Map<String, String> buildParams(Map<String, String> extra) {
+        LinkedHashMap<String, String> p = new LinkedHashMap<>();
+        p.put("appkey", APP_KEY);
+        p.put("platform", "android");
+        p.put("channel", "bili");
+        p.put("mobi_app", MOBI_APP);
+        p.put("statistics", STATISTICS);
+        p.put("build", BUILD);
+        p.put("c_locale", "zh_CN");
+        p.put("s_locale", "zh_CN");
+        p.put("ts", Long.toString(System.currentTimeMillis() / 1000L));
+        if (extra != null) {
+            p.putAll(extra);
+        }
+        TokenStore store = tokenStore;
+        if (store != null) {
+            String ak = store.accessKey();
+            if (ak != null && !ak.isEmpty()) {
+                p.put("access_key", ak);
+                String mid = store.mid();
+                if (mid != null && !mid.isEmpty() && !p.containsKey("mid")) {
+                    p.put("mid", mid);
+                }
+            }
+        }
+        p.put("sign", sign(p));
+        return p;
+    }
+
+    /**
+     * 与 ApiHelper.getSing(Map, secret) 完全一致：
+     * 先把每个非空参数变成 "k=URLEncode(v)"，对这些字符串做字典序排序，
+     * 用 & 连接后追加密钥取 MD5（小写、补零）。
+     */
+    public static String sign(Map<String, String> params) {
+        List<String> pairs = new ArrayList<>();
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            String k = e.getKey();
+            String v = e.getValue();
+            if (k == null || k.isEmpty() || v == null || v.isEmpty() || "sign".equals(k)) {
+                continue;
+            }
+            pairs.add(k + "=" + enc(v));
+        }
+        Collections.sort(pairs);
+        StringBuilder raw = new StringBuilder();
+        for (String pair : pairs) {
+            if (raw.length() > 0) {
+                raw.append('&');
+            }
+            raw.append(pair);
+        }
+        return md5(raw.toString() + APP_SECRET);
+    }
+
+    /** 构造可直接 GET 的完整 URL。 */
+    public static String url(String base, Map<String, String> extra) {
+        StringBuilder sb = new StringBuilder(base);
+        sb.append(base.indexOf('?') >= 0 ? '&' : '?');
+        appendEncoded(sb, buildParams(extra));
+        return sb.toString();
+    }
+
+    /** 构造 application/x-www-form-urlencoded 请求体（POST 用，同样带签名）。 */
+    public static String form(Map<String, String> extra) {
+        StringBuilder sb = new StringBuilder();
+        appendEncoded(sb, buildParams(extra));
+        return sb.toString();
+    }
+
+    private static void appendEncoded(StringBuilder sb, Map<String, String> params) {
+        boolean first = true;
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            if (!first) {
+                sb.append('&');
+            }
+            first = false;
+            sb.append(e.getKey()).append('=').append(enc(e.getValue()));
+        }
+    }
+
+    private static String enc(String s) {
+        try {
+            return URLEncoder.encode(s == null ? "" : s, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException("UTF-8 not supported", e);
+        }
+    }
+
+    private static String md5(String s) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            byte[] bytes = digest.digest(s.getBytes("UTF-8"));
+            StringBuilder hex = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) {
+                int v = b & 0xff;
+                if (v < 0x10) {
+                    hex.append('0');
+                }
+                hex.append(Integer.toHexString(v));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException | UnsupportedEncodingException e) {
+            throw new IllegalStateException("MD5/UTF-8 not supported", e);
+        }
+    }
+}
