@@ -12,7 +12,6 @@ import com.RobinNotBad.BiliClient.BiliTerminal;
 import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.update.UpdateInfoActivity;
-import com.RobinNotBad.BiliClient.model.Announcement;
 import com.RobinNotBad.BiliClient.model.ApiResult;
 import com.RobinNotBad.BiliClient.model.UserInfo;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
@@ -32,73 +31,8 @@ import java.util.Calendar;
 import java.util.Objects;
 
 public class AppInfoApi {
+    // wjbili: 公告 / 免责声明 / 更新弹窗 / 自动检查更新已全部移除
     public static void check(Context context) {
-        // 讲真这免责声明没啥卵用，写这个也就是半开玩笑的，难道免责声明能挡住律师函吗
-        // 而且"fuck_uncle"过分了嗷，咱做第三方软件的真不能这么干……
-        if (!SharedPreferencesUtil.getBoolean("disclaimer_shown", false)) {
-            MsgUtil.showDialog("免责声明", "使用前请先阅读：\n" + context.getString(R.string.about_to_uncle), 3);
-            SharedPreferencesUtil.putBoolean("disclaimer_shown", true);
-        }
-
-        if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.NIGHT_REMINDER_ENABLE, true)) {
-            Calendar calendar = Calendar.getInstance();
-            int hour = calendar.get(Calendar.HOUR_OF_DAY);
-            if (hour >= 23 || hour <= 3) {
-                MsgUtil.showDialog("温馨提醒", "夜深了，要注意休息呐~", 3);
-            }
-        }
-
-        try {
-            int version = BiliTerminal.getVersion();
-            int curr = ConfInfoApi.getDateCurr();
-
-            checkAnnouncement();
-
-            int last_ver = SharedPreferencesUtil.getInt("app_version_last", 0);
-            if (last_ver < version) {
-                String update_apk = SharedPreferencesUtil.getString("terminal_update_pkg", "");
-                if (!TextUtils.isEmpty(update_apk)) {
-                    File file = new File(update_apk);
-                    if (file.exists()) {
-                        if (file.delete()) {
-                            SharedPreferencesUtil.putString("terminal_update_pkg", "");
-                            MsgUtil.showMsg("更新包已删除");
-                        } else MsgUtil.showMsg("更新包删除失败");
-                    } else SharedPreferencesUtil.putString("terminal_update_pkg", "");
-                }
-
-                MsgUtil.showDialog("提醒", context.getString(R.string.text_update_success), 5);
-
-                if (last_ver != 0) {
-                    if (last_ver < 20240606)
-                        MsgUtil.showDialog("部分风控问题已解决", "当前的新版本实现了对抗部分类型的风控，建议您重新登录账号以确保成功使用");
-
-                    if (last_ver < 20250329 && SharedPreferencesUtil.getBoolean("player_ui_round", false)) {
-                        SharedPreferencesUtil.putInt("paddingV_percent", 3);
-                        SharedPreferencesUtil.putInt("paddingH_percent", 7);
-                    }
-                }
-                MsgUtil.showText("更新公告", context.getResources().getString(R.string.update_tip) + "\n\n更新细节：\n" + ToolsUtil.getUpdateLog(context));
-                if (ToolsUtil.isDebugBuild())
-                    MsgUtil.showDialog("警告", context.getString(R.string.warning_debug));
-                SharedPreferencesUtil.putInt("app_version_last", version);
-            }
-
-            // 只有启用自动检查更新时才检查应用更新
-            if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.AUTO_CHECK_UPDATE_ENABLE, true)) {
-                if (SharedPreferencesUtil.getInt("app_version_check", 0) < curr) {    //限制一天一次
-                    Log.e("debug", "检查更新");
-                    SharedPreferencesUtil.putInt("app_version_check", curr);
-
-                    checkUpdate(context, false);
-                }
-            }
-        } catch (IOException e) {
-            MsgUtil.showMsg("无法连接到终端公告接口\n也许是服务器宕机了？\n（对软件内容无影响）");
-        } catch (Exception e) {
-            Log.e("debug-terminal", e.toString());
-            MsgUtil.err("终端接口出现问题（不影响软件内容）", e);
-        }
     }
 
     public static final ArrayList<String> customHeaders = new ArrayList<>() {{
@@ -186,47 +120,6 @@ public class AppInfoApi {
         if (result.getInt("code") != 0) throw new Exception("错误：" + result.getString("msg"));
 
         return result.optString("data");
-    }
-
-    public static void checkAnnouncement() throws Exception {
-        String url = "http://api.biliterminal.cn/terminal/announcement/get_list?from=" + SharedPreferencesUtil.getInt("app_announcement_last", -1);
-        JSONObject result = NetWorkUtil.getJson(url, customHeaders);
-
-        if (result.getInt("code") != 0) throw new Exception("错误：" + result.getString("msg"));
-        JSONArray data = result.getJSONArray("data");
-        for (int i = 0; i < data.length(); i++) {
-            JSONObject item = data.getJSONObject(i);
-
-            int id = item.getInt("id");
-
-            if (SharedPreferencesUtil.getInt("app_announcement_last", 0) < id)
-                SharedPreferencesUtil.putInt("app_announcement_last", id);
-            String title = item.getString("title");
-            String content = item.getString("content");
-            MsgUtil.showText(title, content);
-        }
-    }
-
-    public static ArrayList<Announcement> getAnnouncementList() throws Exception {
-        String url = "http://api.biliterminal.cn/terminal/announcement/get_list";
-        JSONObject result = NetWorkUtil.getJson(url, customHeaders);
-
-        if (result.getInt("code") != 0) throw new Exception("错误：" + result.getString("msg"));
-        JSONArray data = result.getJSONArray("data");
-
-        @SuppressLint("SimpleDateFormat") SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-
-        ArrayList<Announcement> list = new ArrayList<>();
-        for (int i = 0; i < data.length(); i++) {
-            JSONObject section = data.getJSONObject(i);
-            Announcement announcement = new Announcement();
-            announcement.id = section.getInt("id");
-            announcement.ctime = sdf.format(section.getLong("ctime") * 1000);
-            announcement.title = section.getString("title");
-            announcement.content = section.getString("content");
-            list.add(announcement);
-        }
-        return list;
     }
 
     public static ApiResult uploadStack(String stack, Context context) {

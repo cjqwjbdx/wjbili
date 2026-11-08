@@ -26,23 +26,17 @@ public class SettingPrefActivity extends RefreshListActivity {
             {
                 add(new SettingSection("title", "功能", "", "", ""));
                 add(new SettingSection("switch", "长按复制", "copy_enable", getString(R.string.desc_copy_enable), "true"));
-                add(new SettingSection("switch", "创作中心", "creative_enable", getString(R.string.desc_creative_enable),
-                        "true"));
                 add(new SettingSection("switch", "搜索建议", "search_suggestions_enable",
                         getString(R.string.desc_search_suggestions_enable), "true"));
                 add(new SettingSection("switch", "默认搜索内容", SharedPreferencesUtil.SEARCH_DEFAULT_CONTENT_ENABLE,
                         getString(R.string.desc_search_default_content_enable), "false"));
                 add(new SettingSection("switch", "识别链接", "link_enable", getString(R.string.desc_link_enable), "true"));
-                add(new SettingSection("switch", "新动态数量检查", SharedPreferencesUtil.DYNAMIC_UPDATE_CHECK_ENABLE,
-                        getString(R.string.desc_dynamic_update_check_enable), "true"));
                 add(new SettingSection("switch", "消息数量检查", SharedPreferencesUtil.MESSAGE_UPDATE_CHECK_ENABLE,
                         getString(R.string.desc_message_update_check_enable), "true"));
                 add(new SettingSection("switch", "私信自动已读", SharedPreferencesUtil.PRIVATE_MSG_AUTO_READ_ENABLE,
                         getString(R.string.desc_private_msg_auto_read_enable), "true"));
                 add(new SettingSection("switch", "我的关注列表分组", SharedPreferencesUtil.FOLLOW_GROUP_MODE,
                         getString(R.string.desc_follow_group_mode), "false"));
-                add(new SettingSection("switch", "夜深了", SharedPreferencesUtil.NIGHT_REMINDER_ENABLE,
-                        getString(R.string.desc_night_reminder), "true"));
 
 
                 add(new SettingSection("title", "优化", "", "", ""));

@@ -22,7 +22,7 @@ public class WatchLaterApi {
     public static ArrayList<VideoCard> getWatchLaterList() throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/v2/history/toview/web";
 
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         JSONObject data = result.getJSONObject("data");
 
 

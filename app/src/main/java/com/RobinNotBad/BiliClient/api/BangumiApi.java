@@ -18,34 +18,6 @@ import java.util.List;
 import java.util.Objects;
 
 public class BangumiApi {
-    public static int getFollowingList(int page, List<VideoCard> cardList) throws JSONException, IOException {
-        String url = "https://api.bilibili.com/x/space/bangumi/follow/list?type=1&follow_status=0&pn=" + page
-                + "&ps=15&vmid=" + SharedPreferencesUtil.getLong("mid", 0);
-
-        JSONObject all = NetWorkUtil.getJson(url);
-        if (all.getInt("code") != 0) throw new JSONException(all.getString("message"));
-
-        JSONObject data = all.getJSONObject("data");
-        if (!data.has("list") || data.isNull("list")) return 1;
-
-        JSONArray list = data.getJSONArray("list");
-        if (list.length() == 0) return 1;
-
-        for (int i = 0; i < list.length(); i++) {
-            JSONObject bangumi = list.getJSONObject(i);
-            VideoCard card = new VideoCard();
-            card.type = "media_bangumi";
-            card.aid = bangumi.getLong("media_id");
-            card.title = bangumi.getString("title");
-            card.cover = bangumi.getString("cover");
-            card.view = StringUtil.toWan(bangumi.getJSONObject("stat").optInt("view"));
-
-            cardList.add(card);
-        }
-        return 0;
-    }
-
-
     //获取番剧信息, 详情页需要有基本的cover, 信息等
     public static Bangumi getBangumi(long mediaId) throws JSONException, IOException {
         Bangumi bangumi = new Bangumi();
@@ -57,7 +29,7 @@ public class BangumiApi {
     public static Long getMdidFromEpid(long epid) {
         try {
             String url = "https://api.bilibili.com/pgc/view/web/season?ep_id=" + epid;
-            JSONObject all = NetWorkUtil.getJson(url);
+            JSONObject all = BiliAppFallback.get(url);
 
             Log.e("debug-epid", String.valueOf(epid));
 
@@ -74,7 +46,7 @@ public class BangumiApi {
     public static Bangumi.Info getInfo(long mediaId) throws IOException, JSONException {
         // 先获取基本信息
         String url1 = "https://api.bilibili.com/pgc/review/user?media_id=" + mediaId;
-        JSONObject all1 = NetWorkUtil.getJson(url1);
+        JSONObject all1 = BiliAppFallback.get(url1);
 
         int code1 = all1.getInt("code");
         if (code1 != 0) {
@@ -115,7 +87,7 @@ public class BangumiApi {
 
         // 获取详细信息
         String url2 = "https://api.bilibili.com/pgc/view/web/season?season_id=" + info.season_id;
-        JSONObject all2 = NetWorkUtil.getJson(url2);
+        JSONObject all2 = BiliAppFallback.get(url2);
 
         int code2 = all2.getInt("code");
         if (code2 == 0) {

@@ -70,7 +70,7 @@ public final class LotteryApi {
 
         // 该接口属 web/vc 体系，沿用现有 webHeaders；csrf 非必填，不传。
         ArrayList<String> headers = NetWorkUtil.webHeaders;
-        JSONObject root = NetWorkUtil.getJson(url.toString(), headers);
+        JSONObject root = BiliAppFallback.get(url.toString(), headers);
         if (root.optInt("code", -1) != 0) {
             return null;
         }

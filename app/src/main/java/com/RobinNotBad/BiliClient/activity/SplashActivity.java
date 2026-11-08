@@ -13,10 +13,8 @@ import android.widget.TextView;
 import com.RobinNotBad.BiliClient.BiliTerminal;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
-import com.RobinNotBad.BiliClient.activity.settings.setup.SetupUIActivity;
 import com.RobinNotBad.BiliClient.activity.video.RecommendActivity;
 import com.RobinNotBad.BiliClient.activity.video.local.LocalListActivity;
-import com.RobinNotBad.BiliClient.api.AppInfoApi;
 import com.RobinNotBad.BiliClient.api.CookieRefreshApi;
 import com.RobinNotBad.BiliClient.api.CookiesApi;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
@@ -74,7 +72,7 @@ public class SplashActivity extends Activity {
             //FileUtil.clearCache(this);  //先清个缓存（为了防止占用过大）
             //不需要了，我把大部分图片的硬盘缓存都关闭了，只有表情包保留，这样既可以缩减缓存占用又能在一定程度上减少流量消耗
 
-            if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.setup, false)) {//判断是否设置完成
+            if (true) { // wjbili: 移除首次引导 / 公告，直接进首页
                 try {
                     // wjbili: 手机端身份只依赖 access_key，跳过旧版 Cookie 刷新链
                     //（cookieInfo / correspondPath / refreshCsrf 每次启动要打 3 次网络请求）。
@@ -119,7 +117,6 @@ public class SplashActivity extends Activity {
 
                     splashTextView.postDelayed(() -> {
                         startActivity(intent);
-                        CenterThreadPool.run(() -> AppInfoApi.check(SplashActivity.this));
                         finish();
                     }, 100);
 
@@ -128,7 +125,7 @@ public class SplashActivity extends Activity {
                         MsgUtil.err(e);
                         interruptSplash();
                         splashTextView.setText("网络错误");
-                        if (SharedPreferencesUtil.getBoolean("setup", false)) {
+                        if (true) {
                             splashTextView.postDelayed(() -> {
                                 Intent intent = new Intent();
                                 intent.setClass(SplashActivity.this, LocalListActivity.class);
@@ -145,12 +142,6 @@ public class SplashActivity extends Activity {
                     interruptSplash();
                     finish();
                 }
-            } else {
-                Intent intent = new Intent();
-                intent.setClass(SplashActivity.this, SetupUIActivity.class);   //没登录，去初次设置
-                startActivity(intent);
-                interruptSplash();
-                finish();
             }
 
         });

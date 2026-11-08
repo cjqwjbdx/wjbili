@@ -99,11 +99,7 @@ public class MySpaceActivity extends InstanceActivity {
                             startActivity(intent);
                         });
 
-                        bangumi.setOnClickListener(view -> {
-                            Intent intent = new Intent();
-                            intent.setClass(MySpaceActivity.this, FollowingBangumisActivity.class);
-                            startActivity(intent);
-                        });
+                        bangumi.setVisibility(View.GONE);   // wjbili: 追番已移除
 
                         history.setOnClickListener(view -> {
                             Intent intent = new Intent();
@@ -111,19 +107,9 @@ public class MySpaceActivity extends InstanceActivity {
                             startActivity(intent);
                         });
 
-                        creative.setOnClickListener(view -> {
-                            Intent intent = new Intent();
-                            intent.setClass(MySpaceActivity.this, CreativeCenterActivity.class);
-                            startActivity(intent);
-                        });
-                        if (!SharedPreferencesUtil.getBoolean("creative_enable", true))
-                            creative.setVisibility(View.GONE);
+                        creative.setVisibility(View.GONE);   // wjbili: 创作中心已移除
 
-                        vip.setOnClickListener(view -> {
-                            Intent intent = new Intent();
-                            intent.setClass(MySpaceActivity.this, VipActivity.class);
-                            startActivity(intent);
-                        });
+                        vip.setVisibility(View.GONE);   // wjbili: 大会员已移除
 
                         loginRecord.setOnClickListener(view -> {
                             Intent intent = new Intent();

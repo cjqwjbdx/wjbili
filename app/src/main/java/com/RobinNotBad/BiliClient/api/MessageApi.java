@@ -22,7 +22,7 @@ import okhttp3.Response;
 public class MessageApi {
     private static JSONObject getUnreadData() throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/msgfeed/unread";
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             return all.getJSONObject("data");
         }
@@ -49,7 +49,7 @@ public class MessageApi {
 
     public static int checkPrivateMsgUnread() throws IOException, JSONException {
         String url = "https://api.vc.bilibili.com/session_svr/v1/session_svr/single_unread";
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         int total = 0;
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
@@ -67,7 +67,7 @@ public class MessageApi {
 
     public static int checkGroupMsgUnread() throws IOException, JSONException {
         String url = "https://api.vc.bilibili.com/session_svr/v1/session_svr/my_group_unread";
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
             return data.optInt("unread_count", 0);
@@ -80,7 +80,7 @@ public class MessageApi {
         String url = "https://api.bilibili.com/x/msgfeed/like?platform=web&build=0&mobi_app=web";
         if (id > 0 && time > 0)
             url += String.format("&id=%s&reply_time=%s", id, time);
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             // 所有消息
             ArrayList<MessageCard> totalArray = new ArrayList<>();
@@ -185,7 +185,7 @@ public class MessageApi {
         String url = "https://api.bilibili.com/x/msgfeed/reply?platform=web&build=0&mobi_app=web";
         if (id > 0 && time > 0)
             url += String.format("&id=%s&reply_time=%s", id, time);
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             ArrayList<MessageCard> totalArray = new ArrayList<>();
             for (int i = 0; i < all.getJSONObject("data").getJSONArray("items").length(); i++) {
@@ -284,7 +284,7 @@ public class MessageApi {
         String url = "https://api.bilibili.com/x/msgfeed/at?platform=web&build=0&mobi_app=web";
         if (id > 0 && time > 0)
             url += String.format("&id=%s&at_time=%s", id, time);
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             ArrayList<MessageCard> totalArray = new ArrayList<>();
             for (int i = 0; i < all.getJSONObject("data").getJSONArray("items").length(); i++) {
@@ -378,7 +378,7 @@ public class MessageApi {
                 + NetWorkUtil.getInfoFromCookie("bili_jct",
                 SharedPreferencesUtil.getString(SharedPreferencesUtil.cookies, ""))
                 + "&page_size=35&build=0&mobi_app=web";
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
             ArrayList<MessageCard> totalArray = new ArrayList<>();

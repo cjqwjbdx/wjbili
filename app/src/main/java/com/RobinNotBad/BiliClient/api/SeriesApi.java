@@ -83,7 +83,7 @@ public class SeriesApi {
                 throw new JSONException("传入类型有误！");
         }
 
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
 
         PageInfo pageInfo = new PageInfo();
 

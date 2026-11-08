@@ -49,7 +49,7 @@ public class ReplyApi {
 
         String url = "https://api.bilibili.com/x/v2/reply" + (rpid == 0 ? "" : "/reply") + "?pn=" + pageNumber
                 + "&type=" + type.getTypeCode() + "&oid=" + originId + "&sort=" + sort + (rpid == 0 ? "" : ("&root=" + rpid));
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
 
         //Log.e("debug-评论区",all.toString());
 
@@ -71,7 +71,7 @@ public class ReplyApi {
     public static Result<Reply> getRootReply(ContentType contentType, long originId, long rpid) {
         String url = "https://api.bilibili.com/x/v2/reply/reply" + "?type=" + contentType.getTypeCode() + "&oid=" + originId + "&root=" + rpid;
         try {
-            JSONObject json = NetWorkUtil.getJson(url);
+            JSONObject json = BiliAppFallback.get(url);
             if (json.getInt("code") != 0 || json.isNull("data")) {
                 return Result.failure(new Exception(json.getString("message")));
             }
@@ -198,7 +198,7 @@ public class ReplyApi {
 
     public static long getReplyCount(long oid, int type) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/v2/reply/count?oid=" + oid + "&type=" + type;
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && (!all.isNull("data"))) {
             return all.getJSONObject("data").getLong("count");
         }

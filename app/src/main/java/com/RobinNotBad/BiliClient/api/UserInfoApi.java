@@ -23,9 +23,9 @@ public class UserInfoApi {
 
     public static UserInfo getUserInfo(long mid) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/web-interface/card?mid=" + mid;
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
-            JSONObject notice_all = NetWorkUtil.getJson("https://api.bilibili.com/x/space/notice?mid=" + mid);
+            JSONObject notice_all = BiliAppFallback.get("https://api.bilibili.com/x/space/notice?mid=" + mid);
             String notice;
             if (notice_all.has("data") && !notice_all.isNull("data"))
                 notice = notice_all.getString("data");
@@ -100,7 +100,7 @@ public class UserInfoApi {
 
     public static UserInfo getCurrentUserInfo() throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/space/myinfo";
-        JSONObject all = NetWorkUtil.getJson(url);
+        JSONObject all = BiliAppFallback.get(url);
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
             long mid = data.getLong("mid");
@@ -125,7 +125,7 @@ public class UserInfoApi {
     public static int getCurrentUserCoin() {
         try {
             String url = "https://account.bilibili.com/site/getCoin";
-            JSONObject all = NetWorkUtil.getJson(url);
+            JSONObject all = BiliAppFallback.get(url);
             if (all.has("data") && !all.isNull("data")) {
                 JSONObject data = all.getJSONObject("data");
                 return data.has("money") ? data.getInt("money") : 0;
@@ -224,7 +224,7 @@ public class UserInfoApi {
 
     public static JSONObject getMedalWall(long targetId) throws IOException, JSONException {
         String url = "https://api.live.bilibili.com/xlive/web-ucenter/user/MedalWall?target_id=" + targetId;
-        JSONObject all = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject all = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         if (all.has("data") && !all.isNull("data")) {
             return all.getJSONObject("data");
         }

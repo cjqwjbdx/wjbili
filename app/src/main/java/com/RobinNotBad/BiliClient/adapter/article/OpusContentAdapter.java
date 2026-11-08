@@ -74,10 +74,10 @@ public class OpusContentAdapter extends RecyclerView.Adapter<OpusContentAdapter.
                 view = LayoutInflater.from(this.context).inflate(R.layout.cell_article_list, parent, false);
                 break;
             case OpusParagraph.TYPE_VIDEO:
-                view = LayoutInflater.from(this.context).inflate(R.layout.cell_dynamic_video, parent, false);
+                view = LayoutInflater.from(this.context).inflate(R.layout.cell_video_card_child, parent, false);
                 break;
             case OpusParagraph.TYPE_DYNAMIC:
-                view = LayoutInflater.from(this.context).inflate(R.layout.cell_dynamic_child, parent, false);
+                view = LayoutInflater.from(this.context).inflate(R.layout.cell_content_child, parent, false);
                 break;
             case OpusParagraph.TYPE_TEXT:
             case OpusParagraph.TYPE_TEXT_BLOCKQUOTE:

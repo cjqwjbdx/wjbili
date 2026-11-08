@@ -25,7 +25,7 @@ public class EmoteApi {
      */
     public static List<EmotePackage> getEmotes(String business) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/emote/user/panel/web?business=" + business;
-        JSONObject emotePackages = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject emotePackages = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         if (emotePackages.getInt("code") != 0)
             throw new JSONException(emotePackages.getString("message"));
 
@@ -48,7 +48,7 @@ public class EmoteApi {
         String url = "https://api.bilibili.com/bapis/main.community.interface.emote.EmoteService/InUsePackages" + new NetWorkUtil.FormData().setUrlParam(true)
                 .put("business", business)
                 .put("csrf", SharedPreferencesUtil.getString(SharedPreferencesUtil.csrf, ""));
-        JSONObject emotePackages = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject emotePackages = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         if (emotePackages.getInt("code") != 0)
             throw new JSONException(emotePackages.getString("message"));
 
@@ -91,7 +91,7 @@ public class EmoteApi {
                 .put("pn", pn)
                 .put("ps", 12)
                 .put("type", type);
-        JSONObject emotePackages = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject emotePackages = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         if (emotePackages.getInt("code") != 0)
             throw new JSONException(emotePackages.getString("message"));
 
@@ -117,7 +117,7 @@ public class EmoteApi {
                 .put("pn", pn)
                 .put("ps", 12)
                 .put("search", search);
-        JSONObject emotePackages = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject emotePackages = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         if (emotePackages.getInt("code") != 0)
             throw new JSONException(emotePackages.getString("message"));
 
@@ -152,7 +152,7 @@ public class EmoteApi {
                 .put("csrf", SharedPreferencesUtil.getString(SharedPreferencesUtil.csrf, ""))
                 .put("ids", idsSb.toString())
                 .put("type", isAdd ? 0 : 1);
-        JSONObject emotePackages = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject emotePackages = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         return emotePackages.getInt("code");
     }
 

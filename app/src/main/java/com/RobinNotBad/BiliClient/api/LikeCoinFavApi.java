@@ -59,7 +59,7 @@ public class LikeCoinFavApi {
         if (SharedPreferencesUtil.getLong("mid", 0) == 0) return apiResult;
         try {
             String url = "https://api.bilibili.com/x/web-interface/archive/relation?aid=" + videoInfo.aid;
-            JSONObject result = NetWorkUtil.getJson(url);
+            JSONObject result = BiliAppFallback.get(url);
             apiResult.fromJson(result);
             JSONObject data = result.getJSONObject("data");
             videoInfo.stats.followed = data.optBoolean("attention");

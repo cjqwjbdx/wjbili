@@ -19,7 +19,7 @@ import java.util.List;
 public class FollowApi {
     public static int getFollowingList(long mid, int page, List<UserInfo> userList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/relation/followings?vmid=" + mid + "&pn=" + page + "&ps=20&order=desc&order_type=attention";
-        JSONObject callback = NetWorkUtil.getJson(url);
+        JSONObject callback = BiliAppFallback.get(url);
         if (callback.optInt("code", -1) != 0)
             throw new JSONException(callback.optInt("code", -1) + "：" + callback.optString("message", "未知API错误"));
         JSONObject data = callback.getJSONObject("data");
@@ -40,7 +40,7 @@ public class FollowApi {
 
     public static int getFollowerList(long mid, int page, List<UserInfo> userList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/relation/followers?vmid=" + mid + "&pn=" + page + "&ps=20&order=desc&order_type=attention";
-        JSONObject callback = NetWorkUtil.getJson(url);
+        JSONObject callback = BiliAppFallback.get(url);
         if (callback.optInt("code", -1) != 0)
             throw new JSONException(callback.optInt("code", -1) + "：" + callback.optString("message", "未知API错误"));
         JSONObject data = callback.getJSONObject("data");
@@ -61,7 +61,7 @@ public class FollowApi {
 
     public static List<FollowTag> getFollowTags() throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/relation/tags";
-        JSONObject callback = NetWorkUtil.getJson(url);
+        JSONObject callback = BiliAppFallback.get(url);
         if (callback.optInt("code", -1) != 0)
             throw new JSONException(callback.optInt("code", -1) + "：" + callback.optString("message", "未知API错误"));
         JSONArray data = callback.getJSONArray("data");
@@ -78,7 +78,7 @@ public class FollowApi {
 
     public static int getFollowTagUsers(int tagid, int page, List<UserInfo> userList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/relation/tag?tagid=" + tagid + "&pn=" + page + "&ps=20";
-        JSONObject callback = NetWorkUtil.getJson(url);
+        JSONObject callback = BiliAppFallback.get(url);
         if (callback.optInt("code", -1) != 0)
             throw new JSONException(callback.optInt("code", -1) + "：" + callback.optString("message", "未知API错误"));
         JSONArray data = callback.getJSONArray("data");

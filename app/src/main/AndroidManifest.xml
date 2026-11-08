@@ -90,11 +90,6 @@
             android:label="抽奖查询"
             android:screenOrientation="locked" />
         <activity
-            android:name=".activity.user.FollowingBangumisActivity"
-            android:exported="false"
-            android:label="追番列表"
-            android:screenOrientation="locked" />
-        <activity
             android:name=".activity.settings.SponsorActivity"
             android:exported="true"
             android:label="捐赠列表"
@@ -104,12 +99,6 @@
             android:exported="false"
             android:label="崩溃捕捉"
             android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.TutorialActivity"
-            android:exported="false"
-            android:label="教程"
-            android:screenOrientation="locked"
-            android:theme="@style/Theme.NoSwipe.AppCompat" />
         <activity
             android:name=".activity.GetIntentActivity"
             android:exported="true"
@@ -127,11 +116,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".activity.settings.AnnouncementsActivity"
-            android:exported="false"
-            android:label="公告列表"
-            android:screenOrientation="locked" />
         <activity
             android:name=".activity.ListChooseActivity"
             android:exported="false"
@@ -184,16 +168,6 @@
             android:label="下载"
             android:screenOrientation="locked" />
         <activity
-            android:name=".activity.dynamic.DynamicInfoActivity"
-            android:exported="false"
-            android:label="动态详情"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.dynamic.DynamicActivity"
-            android:exported="false"
-            android:label="动态"
-            android:screenOrientation="locked" />
-        <activity
             android:name=".activity.settings.SettingLaboratoryActivity"
             android:exported="false"
             android:label="实验性功能"
@@ -212,16 +186,6 @@
             android:name=".activity.settings.UIPreviewActivity"
             android:exported="false"
             android:label="界面预览"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.settings.setup.SetupUIActivity"
-            android:exported="false"
-            android:label="初始设置"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.settings.setup.IntroductionActivity"
-            android:exported="true"
-            android:label="介绍"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.settings.login.SpecialLoginActivity"
@@ -276,11 +240,6 @@
             android:name=".activity.reply.WriteReplyActivity"
             android:exported="false"
             android:label="写评论"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.dynamic.send.SendDynamicActivity"
-            android:exported="false"
-            android:label="发动态"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.video.QualityChooserActivity"
@@ -365,11 +324,6 @@
             android:label="界面设置"
             android:screenOrientation="locked" />
         <activity
-            android:name=".activity.user.VipActivity"
-            android:exported="false"
-            android:label="我的大会员"
-            android:screenOrientation="locked" />
-        <activity
             android:name=".activity.settings.AboutActivity"
             android:exported="true"
             android:label="关于"
@@ -383,11 +337,6 @@
             android:name=".activity.settings.DataMigrationActivity"
             android:exported="false"
             android:label="数据迁移"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.user.CreativeCenterActivity"
-            android:exported="false"
-            android:label="创作中心"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.search.SearchActivity"

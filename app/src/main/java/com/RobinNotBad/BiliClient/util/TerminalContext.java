@@ -13,14 +13,12 @@ import androidx.lifecycle.MutableLiveData;
 import com.RobinNotBad.BiliClient.activity.article.OpusInfoActivity;
 import com.RobinNotBad.BiliClient.activity.video.info.VideoInfoActivity;
 import com.RobinNotBad.BiliClient.api.ArticleApi;
-import com.RobinNotBad.BiliClient.api.DynamicApi;
 import com.RobinNotBad.BiliClient.api.OpusApi;
 import com.RobinNotBad.BiliClient.api.ReplyApi;
 import com.RobinNotBad.BiliClient.api.UserInfoApi;
 import com.RobinNotBad.BiliClient.api.VideoInfoApi;
 import com.RobinNotBad.BiliClient.model.ArticleInfo;
 import com.RobinNotBad.BiliClient.model.ContentType;
-import com.RobinNotBad.BiliClient.model.Dynamic;
 import com.RobinNotBad.BiliClient.model.Opus;
 import com.RobinNotBad.BiliClient.model.Reply;
 import com.RobinNotBad.BiliClient.model.UserInfo;
@@ -209,18 +207,6 @@ public class TerminalContext {
         }
     }
 
-    private Result<Dynamic> fetchDynamic(long id, boolean saveToCache) {
-        try {
-            Dynamic dynamic = DynamicApi.getDynamic(id);
-            if (saveToCache) {
-                contentLruCache.put(ContentType.Dynamic.getTypeCode() + "_" + id, dynamic);
-            }
-            return Result.success(dynamic);
-        } catch (Exception t) {
-            return Result.failure(t);
-        }
-    }
-
     // wjbili: 直播详情页 / 直播信息抓取已整体移除
     // ---------------------------详情页跳转功能 end---------------------------------------
 
@@ -267,16 +253,6 @@ public class TerminalContext {
         }
     }
 
-    public LiveData<Result<Dynamic>> getDynamicById(long id) {
-        String key = ContentType.Dynamic.getTypeCode() + "_" + id;
-        Object obj = contentLruCache.get(key);
-        if (!(obj instanceof Dynamic)) {
-            return CenterThreadPool.supplyAsyncWithLiveData(() -> fetchDynamic(id, true).getOrThrow());
-        } else {
-            return new MutableLiveData<>(Result.success((Dynamic) obj));
-        }
-    }
-
     public LiveData<Result<Opus>> getOpusById(long id) {
         // 根据ID类型确定缓存键
         String key;
@@ -317,8 +293,6 @@ public class TerminalContext {
             }
         } else if (item instanceof ArticleInfo) {
             return ContentType.Article.getTypeCode() + "_" + ((ArticleInfo) item).id;
-        } else if (item instanceof Dynamic) {
-            return ContentType.Dynamic.getTypeCode() + "_" + ((Dynamic) item).dynamicId;
         } else if (item instanceof Reply) {
             Reply reply = (Reply) item;
         }

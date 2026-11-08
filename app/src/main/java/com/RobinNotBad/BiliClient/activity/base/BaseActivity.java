@@ -1,6 +1,5 @@
 package com.RobinNotBad.BiliClient.activity.base;
 
-import static com.RobinNotBad.BiliClient.activity.dynamic.DynamicActivity.getRelayDynamicLauncher;
 
 import android.content.Context;
 import android.content.Intent;
@@ -45,7 +44,6 @@ import org.greenrobot.eventbus.ThreadMode;
 public class BaseActivity extends AppCompatActivity {
     public int window_width, window_height;
     public Context old_context;
-    public final ActivityResultLauncher<Intent> relayDynamicLauncher = getRelayDynamicLauncher(this);
     public boolean force_single_column = false;
 
     //调整应用内dpi的代码，其他Activity要继承于BaseActivity才能调大小

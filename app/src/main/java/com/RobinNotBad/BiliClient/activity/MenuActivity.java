@@ -17,14 +17,12 @@ import com.RobinNotBad.BiliClient.BiliTerminal;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.BaseActivity;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
-import com.RobinNotBad.BiliClient.activity.dynamic.DynamicActivity;
 import com.RobinNotBad.BiliClient.activity.message.MessageActivity;
 import com.RobinNotBad.BiliClient.activity.search.SearchActivity;
 import com.RobinNotBad.BiliClient.activity.settings.SettingMainActivity;
 import com.RobinNotBad.BiliClient.activity.settings.login.LoginActivity;
 import com.RobinNotBad.BiliClient.activity.user.MySpaceActivity;
 import com.RobinNotBad.BiliClient.activity.video.PopularActivity;
-import com.RobinNotBad.BiliClient.activity.video.PreciousActivity;
 import com.RobinNotBad.BiliClient.activity.video.RecommendActivity;
 import com.RobinNotBad.BiliClient.activity.video.local.LocalListActivity;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
@@ -43,7 +41,6 @@ import java.util.Objects;
 public class MenuActivity extends BaseActivity {
 
     private String from;
-    private MaterialButton dynamicButton;
     private MaterialButton messageButton;
 
     /**
@@ -54,9 +51,7 @@ public class MenuActivity extends BaseActivity {
     public static final Map<String, Pair<String, Class<? extends InstanceActivity>>> btnNames = new LinkedHashMap<>() {{
         put("recommend", new Pair<>("推荐", RecommendActivity.class));
         put("popular", new Pair<>("热门", PopularActivity.class));
-        put("precious", new Pair<>("入站必刷", PreciousActivity.class));
         put("search", new Pair<>("搜索", SearchActivity.class));
-        put("dynamic", new Pair<>("动态", DynamicActivity.class));
         put("lottery", new Pair<>("抽奖", LotteryActivity.class));
         put("myspace", new Pair<>("我的", MySpaceActivity.class));
         put("message", new Pair<>("消息", MessageActivity.class));
@@ -112,14 +107,11 @@ public class MenuActivity extends BaseActivity {
 
         if (SharedPreferencesUtil.getLong(SharedPreferencesUtil.mid, 0) == 0) {
             btnList.add(0, "login");
-            btnList.remove("dynamic");
             btnList.remove("message");
             btnList.remove("myspace");
         }
 
         if (!SharedPreferencesUtil.getBoolean("menu_popular", true)) btnList.remove("popular");
-        if (!SharedPreferencesUtil.getBoolean("menu_precious", false)) btnList.remove("precious");
-        if (!SharedPreferencesUtil.getBoolean("menu_live", false)) btnList.remove("live");
 
         btnList.add("exit"); //如果你希望用户手动把退出按钮排到第一个（
 
@@ -134,17 +126,6 @@ public class MenuActivity extends BaseActivity {
                     break;
                 case "login":
                     materialButton.setText("登录");
-                    break;
-                case "dynamic":
-                    String btnText = Objects.requireNonNull(btnNames.get(btn)).first;
-                    if (btn.equals("dynamic")) {
-                        dynamicButton = materialButton;
-                        int updateNum = SharedPreferencesUtil.getInt(SharedPreferencesUtil.DYNAMIC_UPDATE_NUM, 0);
-                        if (updateNum > 0) {
-                            btnText = btnText + " (" + updateNum + ")";
-                        }
-                    }
-                    materialButton.setText(btnText);
                     break;
                 case "message":
                     String messageBtnText = Objects.requireNonNull(btnNames.get(btn)).first;
@@ -176,14 +157,6 @@ public class MenuActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         Log.e("debug", "MenuActivity onResume in: " + (System.currentTimeMillis() - time));
-        if (dynamicButton != null) {
-            String btnText = Objects.requireNonNull(btnNames.get("dynamic")).first;
-            int updateNum = SharedPreferencesUtil.getInt(SharedPreferencesUtil.DYNAMIC_UPDATE_NUM, 0);
-            if (updateNum > 0) {
-                btnText = btnText + " (" + updateNum + ")";
-            }
-            dynamicButton.setText(btnText);
-        }
         if (messageButton != null) {
             String messageBtnText = Objects.requireNonNull(btnNames.get("message")).first;
             int messageUpdateNum = SharedPreferencesUtil.getInt(SharedPreferencesUtil.MESSAGE_UPDATE_NUM, 0);
@@ -226,10 +199,8 @@ public class MenuActivity extends BaseActivity {
         return new ArrayList<>() {{
             add("recommend");
             add("popular");
-            add("precious");
-            add("live");
             add("search");
-            add("dynamic");
+            add("lottery");
             add("myspace");
             add("message");
             add("local");

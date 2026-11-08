@@ -83,21 +83,21 @@
 
             <include
                 android:id="@+id/dynamic_video_child"
-                layout="@layout/cell_dynamic_video"
+                layout="@layout/cell_video_card_child"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone" />
 
             <include
                 android:id="@+id/dynamic_image_child"
-                layout="@layout/cell_dynamic_image"
+                layout="@layout/cell_content_image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone" />
 
             <include
                 android:id="@+id/dynamic_article_child"
-                layout="@layout/cell_dynamic_article"
+                layout="@layout/cell_content_article"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone" />

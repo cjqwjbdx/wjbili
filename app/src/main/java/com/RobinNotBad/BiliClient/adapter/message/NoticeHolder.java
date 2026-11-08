@@ -90,7 +90,7 @@ public class NoticeHolder extends RecyclerView.ViewHolder {
 
         if (message.videoCard != null) {
             VideoCard childVideoCard = message.videoCard;
-            VideoCardHolder holder = new VideoCardHolder(View.inflate(context, R.layout.cell_dynamic_video, extraCard));
+            VideoCardHolder holder = new VideoCardHolder(View.inflate(context, R.layout.cell_video_card_child, extraCard));
             holder.showVideoCard(childVideoCard, context);
             holder.itemView.findViewById(R.id.videoCardView).setOnClickListener(view ->
                     TerminalContext.getInstance().enterVideoDetailPage(context, 0, childVideoCard.bvid)

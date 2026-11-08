@@ -143,7 +143,7 @@ public class PlayerApi {
 
         url = ConfInfoApi.signWBI(url);
 
-        JSONObject body = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject body = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         JSONObject data = body.getJSONObject("data");
 
         // 解析DASH数据
@@ -221,7 +221,7 @@ public class PlayerApi {
 
         url = ConfInfoApi.signWBI(url);
 
-        JSONObject body = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject body = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         JSONObject data = body.getJSONObject("data");
         JSONArray durl = data.getJSONArray("durl");
         JSONObject video_url = durl.getJSONObject(0);
@@ -271,7 +271,7 @@ public class PlayerApi {
 
         String url = "https://api.bilibili.com/pgc/player/web/playurl" + reqData.toString();
 
-        JSONObject body = NetWorkUtil.getJson(url);
+        JSONObject body = BiliAppFallback.get(url);
         Logu.v(body.toString());
 
         JSONObject data = body.getJSONObject("result");
@@ -431,7 +431,7 @@ public class PlayerApi {
         String url = "https://api.bilibili.com/x/player/wbi/v2?aid=" + aid
                 + "&cid=" + cid;
         url = ConfInfoApi.signWBI(url);
-        JSONObject data = NetWorkUtil.getJson(url).getJSONObject("data");
+        JSONObject data = BiliAppFallback.get(url).getJSONObject("data");
 
         JSONArray subtitles = data.getJSONObject("subtitle").getJSONArray("subtitles");
         Log.d("subtitle", subtitles.toString());
@@ -456,7 +456,7 @@ public class PlayerApi {
         String url = "https://api.bilibili.com/x/player/wbi/v2?aid=" + aid
                 + "&cid=" + cid;
         url = ConfInfoApi.signWBI(url);
-        JSONObject data = NetWorkUtil.getJson(url).getJSONObject("data");
+        JSONObject data = BiliAppFallback.get(url).getJSONObject("data");
 
         java.util.List<com.RobinNotBad.BiliClient.model.ViewPoint> viewPoints = new java.util.ArrayList<>();
         
@@ -482,7 +482,7 @@ public class PlayerApi {
         String url = "https://api.bilibili.com/x/player/wbi/v2?aid=" + aid
                 + "&cid=" + cid;
         url = ConfInfoApi.signWBI(url);
-        JSONObject data = NetWorkUtil.getJson(url).getJSONObject("data");
+        JSONObject data = BiliAppFallback.get(url).getJSONObject("data");
         
         if (data.has("interaction") && !data.isNull("interaction")) {
             JSONObject interaction = data.getJSONObject("interaction");
@@ -501,7 +501,7 @@ public class PlayerApi {
      * @return 逐条字幕的列表，每条包含文本和始末时间，时间以秒为单位
      */
     public static Subtitle[] getSubtitle(String url) throws JSONException, IOException {
-        JSONArray body = NetWorkUtil.getJson(url).getJSONArray("body");
+        JSONArray body = BiliAppFallback.get(url).getJSONArray("body");
         Subtitle[] subtitles = new Subtitle[body.length()];
         for (int i = 0; i < body.length(); i++) {
             JSONObject single = body.getJSONObject(i);
@@ -546,7 +546,7 @@ public class PlayerApi {
                 url += "&aid=" + aid;
             }
 
-            JSONObject response = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+            JSONObject response = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
 
             if (response == null) {
                 Logu.w("高能进度条", "响应为空");

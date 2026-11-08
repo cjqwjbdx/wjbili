@@ -211,7 +211,7 @@ public class ArticleApi {
 
     public static Opus opusId2cvid(long opusId) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/opus/detail?id=" + opusId + "&time_zone_offset=" + TimeZone.getDefault().getRawOffset() / 100000;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         if (result.getJSONObject("data").has("item"))
             return new Opus(Opus.TYPE_DYNAMIC, Long.parseLong(result.getJSONObject("data").getJSONObject("item").getJSONObject("basic").getString("rid_str")));
         else

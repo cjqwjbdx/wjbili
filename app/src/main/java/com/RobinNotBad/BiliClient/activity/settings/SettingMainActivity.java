@@ -11,7 +11,6 @@ import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.activity.settings.login.LoginActivity;
 import com.RobinNotBad.BiliClient.activity.settings.login.SpecialLoginActivity;
-import com.RobinNotBad.BiliClient.api.AppInfoApi;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
@@ -136,63 +135,12 @@ public class SettingMainActivity extends InstanceActivity {
                 return true;
             });
 
-            //检查更新
-            MaterialCardView checkUpdate = findViewById(R.id.checkupdate);
-            checkUpdate.setOnClickListener(view -> {
-                MsgUtil.showMsg("正在获取...");
-                CenterThreadPool.run(() -> {
-                    try {
-                        AppInfoApi.checkUpdate(this, true);
-                    } catch (Exception e) {
-                        runOnUiThread(() -> MsgUtil.showMsg("连接到哔哩终端接口时发生错误"));
-                    }
-                });
-            });
-
-            //启动时检查更新开关
-            MaterialCardView autoCheckUpdateCard = findViewById(R.id.auto_check_update);
-            SwitchMaterial autoCheckUpdateSwitch = findViewById(R.id.auto_check_update_switch);
-            
-            // 初始化开关状态
-            boolean autoCheckUpdateEnabled = SharedPreferencesUtil.getBoolean(
-                SharedPreferencesUtil.AUTO_CHECK_UPDATE_ENABLE, true);
-            autoCheckUpdateSwitch.setChecked(autoCheckUpdateEnabled);
-            
-            // 设置开关监听器
-            autoCheckUpdateSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                SharedPreferencesUtil.putBoolean(
-                    SharedPreferencesUtil.AUTO_CHECK_UPDATE_ENABLE, isChecked);
-                MsgUtil.showMsg(isChecked ? "已开启启动时检查更新" : "已关闭启动时检查更新");
-            });
-
             //数据迁移
             MaterialCardView dataMigration = findViewById(R.id.data_migration);
             dataMigration.setOnClickListener(view -> {
                 Intent intent = new Intent();
                 intent.setClass(this, DataMigrationActivity.class);
                 startActivity(intent);
-            });
-
-            //公告列表
-            MaterialCardView announcement = findViewById(R.id.announcement);
-            announcement.setOnClickListener(view -> {
-                Intent intent = new Intent();
-                intent.setClass(this, AnnouncementsActivity.class);
-                startActivity(intent);
-            });
-
-            //清除教程进度
-            MaterialCardView refreshTutorial = findViewById(R.id.refresh_tutorial);
-            refreshTutorial.setOnClickListener(view -> {
-                if (refreshTutorialClick++ > 0) {
-                    refreshTutorialClick = 0;
-
-                    for (int i = 0; i < getResources().getStringArray(R.array.tutorial_list).length; i++) {
-                        SharedPreferencesUtil.removeValue("tutorial_ver_" + getResources().getStringArray(R.array.tutorial_list)[i]);
-                    }
-
-                    MsgUtil.showMsg("教程进度已清除");
-                } else MsgUtil.showMsg("再点一次清除");
             });
 
             MaterialCardView test = findViewById(R.id.test);    //用于测试

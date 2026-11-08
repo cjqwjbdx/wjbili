@@ -27,7 +27,7 @@ public class FavoriteApi {
 
     public static ArrayList<FavoriteFolder> getFavoriteFolders(long mid) throws IOException, JSONException {
         String url = "https://space.bilibili.com/ajax/fav/getBoxList?mid=" + mid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         JSONObject data = result.getJSONObject("data");
         ArrayList<FavoriteFolder> folderList = new ArrayList<>();
         if (data.has("list") && !data.isNull("list")) {
@@ -73,7 +73,7 @@ public class FavoriteApi {
                 .put("up_mid", mid)
                 .put("pn", page)
                 .put("ps", 10);
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         JSONObject data = result.optJSONObject("data");
         boolean has_more = false;
         if (data != null) {
@@ -99,7 +99,7 @@ public class FavoriteApi {
     public static int getFolderVideos(long mid, long fid, int page, ArrayList<VideoCard> videoList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/space/fav/arc?vmid=" + mid
                 + "&ps=30&fid=" + fid + "&tid=0&keyword=&pn=" + page + "&order=fav_time";
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         JSONObject data = result.getJSONObject("data");
         if (data.has("archives") && !data.isNull("archives")) {
             JSONArray archives = data.getJSONArray("archives");
@@ -124,7 +124,7 @@ public class FavoriteApi {
 
     public static boolean getFavouriteOpus(ArrayList<Opus> list, int page) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/opus/favlist?page_size=10&page=" + page;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         Log.e("OpusFav", result.toString());
         boolean hasMore = result.getJSONObject("data").getBoolean("has_more");
         if (!hasMore) Log.e("图文", "没有更多啦");
@@ -147,7 +147,7 @@ public class FavoriteApi {
 
     public static void getFavoriteState(long aid, ArrayList<String> folderList, ArrayList<Long> fidList, ArrayList<Boolean> stateList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/v3/fav/folder/created/list-all?type=2&jsonp=jsonp&rid=" + aid + "&up_mid=" + SharedPreferencesUtil.getLong("mid", 0);
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         JSONObject data = result.getJSONObject("data");
 
         if (data.has("list") && !data.isNull("list")) {

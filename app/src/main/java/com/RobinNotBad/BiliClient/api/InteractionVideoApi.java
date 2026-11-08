@@ -33,7 +33,7 @@ public class InteractionVideoApi {
         String url = urlBuilder.toString();
         Logu.d("互动视频API", url);
         
-        JSONObject response = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject response = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
         
         int code = response.optInt("code", -1);
         if (code != 0) {

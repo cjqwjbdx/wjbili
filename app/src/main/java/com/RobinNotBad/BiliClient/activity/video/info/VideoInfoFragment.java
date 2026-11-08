@@ -38,7 +38,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.ImageViewerActivity;
 import com.RobinNotBad.BiliClient.activity.base.BaseFragment;
-import com.RobinNotBad.BiliClient.activity.dynamic.send.SendDynamicActivity;
 import com.RobinNotBad.BiliClient.activity.search.SearchActivity;
 import com.RobinNotBad.BiliClient.activity.settings.SettingPlayerChooseActivity;
 import com.RobinNotBad.BiliClient.activity.user.WatchLaterActivity;
@@ -47,7 +46,6 @@ import com.RobinNotBad.BiliClient.activity.video.QualityChooserActivity;
 import com.RobinNotBad.BiliClient.activity.video.collection.CollectionInfoActivity;
 import com.RobinNotBad.BiliClient.adapter.user.UpListAdapter;
 import com.RobinNotBad.BiliClient.api.BangumiApi;
-import com.RobinNotBad.BiliClient.api.DynamicApi;
 import com.RobinNotBad.BiliClient.api.HistoryApi;
 import com.RobinNotBad.BiliClient.api.LikeCoinFavApi;
 import com.RobinNotBad.BiliClient.api.PlayerApi;
@@ -99,39 +97,6 @@ public class VideoInfoFragment extends BaseFragment {
         }
     });
     private VideoInfo videoInfo;
-    // 其实我不会用，也是抄的上面的😡
-    final ActivityResultLauncher<Intent> writeDynamicLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<>() {
-        @Override
-        public void onActivityResult(ActivityResult result) {
-            int code = result.getResultCode();
-            Intent data = result.getData();
-            if (code == RESULT_OK && data != null) {
-                String text = data.getStringExtra("text");
-                CenterThreadPool.run(() -> {
-                    try {
-                        long dynId;
-                        Map<String, Long> atUids = new HashMap<>();
-                        Pattern pattern = Pattern.compile("@(\\S+)\\s");
-                        Matcher matcher = pattern.matcher(text);
-                        while (matcher.find()) {
-                            String matchedString = matcher.group(1);
-                            long uid;
-                            if ((uid = DynamicApi.mentionAtFindUser(matchedString)) != -1) {
-                                atUids.put(matchedString, uid);
-                            }
-                        }
-                        dynId = DynamicApi.relayVideo(text, (atUids.isEmpty() ? null : atUids), videoInfo.aid);
-
-                        if (dynId != -1) MsgUtil.showMsg("转发成功~");
-                        else MsgUtil.showMsg("转发失败");
-
-                    } catch (Exception e) {
-                        MsgUtil.err(e);
-                    }
-                });
-            }
-        }
-    });
     private PlayerData playerData;
     private long aid;
     private String bvid;
@@ -475,11 +440,10 @@ public class VideoInfoFragment extends BaseFragment {
             return true;
         });
 
-        //转发
+        // wjbili: 动态转发已移除，点击改为复制视频链接
         relay.setOnClickListener((view1) -> {
-            Intent intent = new Intent();
-            intent.setClass(requireContext(), SendDynamicActivity.class);
-            writeDynamicLauncher.launch(intent);
+            StringUtil.copyText(requireContext(), "https://www.bilibili.com/" + videoInfo.bvid);
+            MsgUtil.showMsg("视频完整链接已复制");
         });
         relay.setOnLongClickListener(v -> {
             StringUtil.copyText(requireContext(), "https://www.bilibili.com/" + videoInfo.bvid);

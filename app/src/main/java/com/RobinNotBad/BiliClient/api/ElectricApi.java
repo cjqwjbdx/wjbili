@@ -26,7 +26,7 @@ public class ElectricApi {
     public static ElectricPanel getElectricPanel(long up_mid) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/ugcpay-rank/elec/month/up?up_mid=" + up_mid;
 
-        JSONObject result = NetWorkUtil.getJson(url, NetWorkUtil.webHeaders);
+        JSONObject result = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
 
         int code = result.optInt("code", -1);
 

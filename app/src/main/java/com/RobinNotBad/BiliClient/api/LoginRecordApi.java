@@ -18,7 +18,7 @@ public class LoginRecordApi {
             url += "&buvid=" + buvid;
         }
 
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         List<LoginRecord> records = new ArrayList<>();
 
         if (result.getInt("code") == 0) {

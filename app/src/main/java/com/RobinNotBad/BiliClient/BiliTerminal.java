@@ -14,8 +14,6 @@ import androidx.annotation.Nullable;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.api.BiliAppSign;
 import com.RobinNotBad.BiliClient.activity.user.info.UserInfoActivity;
-import com.RobinNotBad.BiliClient.api.AppInfoApi;
-import com.RobinNotBad.BiliClient.api.DynamicApi;
 import com.RobinNotBad.BiliClient.api.MessageApi;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.Logu;
@@ -65,18 +63,6 @@ public class BiliTerminal extends Application {
             Logu.LOGD_ENABLED = SharedPreferencesUtil.getBoolean("dev_logd", debugBuild);
             Logu.LOGI_ENABLED = SharedPreferencesUtil.getBoolean("dev_logi", debugBuild);
 
-            if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.DYNAMIC_UPDATE_CHECK_ENABLE, true) && SharedPreferencesUtil.getLong(SharedPreferencesUtil.mid, 0) != 0) {
-                CenterThreadPool.run(() -> {
-                    try {
-                        long updateBaseline = SharedPreferencesUtil.getLong("dynamic_update_baseline", 0);
-                        int updateNum = DynamicApi.checkDynamicUpdate("all", updateBaseline);
-                        SharedPreferencesUtil.putInt(SharedPreferencesUtil.DYNAMIC_UPDATE_NUM, updateNum);
-                    } catch (IOException | JSONException e) {
-                        SharedPreferencesUtil.putInt(SharedPreferencesUtil.DYNAMIC_UPDATE_NUM, 0);
-                    }
-                });
-            }
-
             if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.MESSAGE_UPDATE_CHECK_ENABLE, true) && SharedPreferencesUtil.getLong(SharedPreferencesUtil.mid, 0) != 0) {
                 CenterThreadPool.run(() -> {
                     try {
@@ -90,16 +76,6 @@ public class BiliTerminal extends Application {
                 });
             }
 
-            // 启动时检查应用更新（根据auto_check_update_enable设置）
-            if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.AUTO_CHECK_UPDATE_ENABLE, true)) {
-                CenterThreadPool.run(() -> {
-                    try {
-                        AppInfoApi.check(context);
-                    } catch (Exception e) {
-                        Logu.e("AppInfoApi.check: 检查更新失败 - " + e.getMessage());
-                    }
-                });
-            }
         }
     }
 

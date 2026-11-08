@@ -19,7 +19,6 @@ import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.BaseActivity;
 import com.RobinNotBad.BiliClient.adapter.video.MediaEpisodeAdapter;
-import com.RobinNotBad.BiliClient.helper.TutorialHelper;
 import com.RobinNotBad.BiliClient.model.Bangumi;
 import com.RobinNotBad.BiliClient.ui.widget.recycler.CustomLinearManager;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
@@ -59,7 +58,6 @@ public class UpdateInstallActivity extends BaseActivity {
             return;
         }
 
-        TutorialHelper.showTutorialList(this, R.array.tutorial_update_install, 3);
 
         asyncInflate(R.layout.activity_update_install, (layoutView, resId) -> {
 

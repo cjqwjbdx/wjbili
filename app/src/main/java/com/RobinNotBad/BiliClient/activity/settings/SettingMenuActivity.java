@@ -12,7 +12,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 
 public class SettingMenuActivity extends BaseActivity {
 
-    private SwitchMaterial menu_popular, menu_live, menu_precious;
+    private SwitchMaterial menu_popular, menu_precious;
 
     @SuppressLint("InflateParams")
     @Override
@@ -23,9 +23,6 @@ public class SettingMenuActivity extends BaseActivity {
 
             menu_popular = findViewById(R.id.menu_popular);
             menu_popular.setChecked(SharedPreferencesUtil.getBoolean("menu_popular", true));
-
-            menu_live = findViewById(R.id.menu_live);
-            menu_live.setChecked(SharedPreferencesUtil.getBoolean("menu_live", false));
 
             menu_precious = findViewById(R.id.menu_precious);
             menu_precious.setChecked(SharedPreferencesUtil.getBoolean("menu_precious", false));
@@ -41,7 +38,6 @@ public class SettingMenuActivity extends BaseActivity {
     private void save() {
         SharedPreferencesUtil.putBoolean("menu_popular", menu_popular.isChecked());
         SharedPreferencesUtil.putBoolean("menu_precious", menu_precious.isChecked());
-        SharedPreferencesUtil.putBoolean("menu_live", menu_live.isChecked());
     }
 
     @Override

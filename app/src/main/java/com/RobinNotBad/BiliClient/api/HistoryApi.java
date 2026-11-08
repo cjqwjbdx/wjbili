@@ -43,7 +43,7 @@ public class HistoryApi {
      */
     public static ApiResult getHistory(ApiResult lastResult, List<VideoCard> videoList) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/web-interface/history/cursor?type=archive&view_at=" + lastResult.timestamp + "&business=" + lastResult.business + "&max=" + lastResult.offset;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         ApiResult apiResult = new ApiResult(result);
         if (!result.isNull("data")) {
             JSONObject data = result.getJSONObject("data");

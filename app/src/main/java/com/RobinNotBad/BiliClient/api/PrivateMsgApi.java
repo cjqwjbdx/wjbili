@@ -38,7 +38,7 @@ public class PrivateMsgApi {
                         + "&size=" + size
                         + "&begin_seqno=" + beginSeqno
                         + "&end_seqno=" + endSeqno;
-        JSONObject allMsgJson = NetWorkUtil.getJson(url);
+        JSONObject allMsgJson = BiliAppFallback.get(url);
         if (allMsgJson.has("data") && !allMsgJson.isNull("data"))
             return allMsgJson.getJSONObject("data");
         else return new JSONObject();
@@ -115,7 +115,7 @@ public class PrivateMsgApi {
         String url = "https://api.vc.bilibili.com/account/v1/user/cards?uids="
                 + userString.substring(0, userString.length() - 1);
         HashMap<Long, UserInfo> userMap = new HashMap<>();
-        JSONObject root = NetWorkUtil.getJson(url);
+        JSONObject root = BiliAppFallback.get(url);
         if (root.has("data") && !root.isNull("data")) {
             JSONArray data = root.getJSONArray("data");
             for (int i = 0; i < data.length(); ++i) {
@@ -135,7 +135,7 @@ public class PrivateMsgApi {
             throws IOException, JSONException {
         String url =
                 "https://api.vc.bilibili.com/session_svr/v1/session_svr/get_sessions?session_type=1&size=" + size;
-        JSONObject root = NetWorkUtil.getJson(url);
+        JSONObject root = BiliAppFallback.get(url);
         ArrayList<PrivateMsgSession> sessionList = new ArrayList<>();
         if (root.has("data") && !root.isNull("data")) {
             JSONArray sessions = root.getJSONObject("data").getJSONArray("session_list");
@@ -180,7 +180,7 @@ public class PrivateMsgApi {
         if (url.charAt(url.length() - 1) == '&') {
             url.setLength(url.length() - 1);
         }
-        JSONObject root = NetWorkUtil.getJson(url.toString());
+        JSONObject root = BiliAppFallback.get(url.toString());
         ArrayList<PrivateMsgSession> sessionList = new ArrayList<>();
         if (root.has("data") && !root.isNull("data")) {
             JSONObject data = root.getJSONObject("data");
