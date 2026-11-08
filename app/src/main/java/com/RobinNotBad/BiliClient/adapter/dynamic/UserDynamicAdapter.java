@@ -266,8 +266,8 @@ public class UserDynamicAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             if (userInfo.live_room != null) {
                 this.liveRoom.setVisibility(View.VISIBLE);
                 this.liveRoomLabel.setText(userInfo.live_room.title);
-                this.liveRoom.setOnClickListener(
-                        view -> TerminalContext.getInstance().enterLiveDetailPage(context, userInfo.live_room.roomid));
+                // wjbili: 直播详情页已移除，仅展示直播间标题，不跳转
+                this.liveRoom.setOnClickListener(null);
             } else
                 this.liveRoom.setVisibility(View.GONE);
 

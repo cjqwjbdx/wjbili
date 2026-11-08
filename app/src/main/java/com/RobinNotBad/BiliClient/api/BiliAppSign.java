@@ -1,6 +1,7 @@
 package com.RobinNotBad.BiliClient.api;
 
 import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -118,6 +119,35 @@ public final class BiliAppSign {
         sb.append(base.indexOf('?') >= 0 ? '&' : '?');
         appendEncoded(sb, buildParams(extra));
         return sb.toString();
+    }
+
+    /**
+     * 给一个「已经拼好的」URL 追加手机客户端公共参数并重算签名。
+     *
+     * <p>用于增量迁移：原版那些走 web WBI 的接口（如 {@code wbi/search/type}）路径不变、
+     * 返回 JSON 结构也不变，只是额外带上 appkey 身份与 access_key 后以手机客户端身份发起。
+     * 已编码的 query 会先解码，避免 {@link #url(String, Map)} 二次编码导致签名不匹配。
+     */
+    public static String signExistingUrl(String fullUrl) {
+        int q = fullUrl.indexOf('?');
+        String base = q >= 0 ? fullUrl.substring(0, q) : fullUrl;
+        LinkedHashMap<String, String> extra = new LinkedHashMap<>();
+        if (q >= 0 && q + 1 < fullUrl.length()) {
+            for (String pair : fullUrl.substring(q + 1).split("&")) {
+                if (pair.isEmpty()) {
+                    continue;
+                }
+                int eq = pair.indexOf('=');
+                String k = eq >= 0 ? pair.substring(0, eq) : pair;
+                String v = eq >= 0 ? pair.substring(eq + 1) : "";
+                try {
+                    extra.put(URLDecoder.decode(k, "UTF-8"), URLDecoder.decode(v, "UTF-8"));
+                } catch (Exception e) {
+                    extra.put(k, v);
+                }
+            }
+        }
+        return url(base, extra);
     }
 
     /** 构造 application/x-www-form-urlencoded 请求体（POST 用，同样带签名）。 */

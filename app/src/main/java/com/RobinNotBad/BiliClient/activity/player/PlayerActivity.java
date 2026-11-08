@@ -51,13 +51,10 @@ import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.InteractionDebugActivity;
 import com.RobinNotBad.BiliClient.adapter.QualitySelectorAdapter;
 import com.RobinNotBad.BiliClient.adapter.ViewPointAdapter;
-import com.RobinNotBad.BiliClient.api.ConfInfoApi;
-import com.RobinNotBad.BiliClient.api.DanmakuApi;
 import com.RobinNotBad.BiliClient.api.InteractionVideoApi;
 import com.RobinNotBad.BiliClient.api.PlayerApi;
 import com.RobinNotBad.BiliClient.api.VideoInfoApi;
 import com.RobinNotBad.BiliClient.event.SnackEvent;
-import com.RobinNotBad.BiliClient.model.DmSegMobileReply;
 import com.RobinNotBad.BiliClient.model.HighEnergyData;
 import com.RobinNotBad.BiliClient.model.InteractionVideoData;
 import com.RobinNotBad.BiliClient.model.PlayerData;
@@ -94,19 +91,6 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.zip.Inflater;
 
-import master.flame.danmaku.controller.DrawHandler;
-import master.flame.danmaku.controller.IDanmakuView;
-import master.flame.danmaku.danmaku.loader.ILoader;
-import master.flame.danmaku.danmaku.loader.android.DanmakuLoaderFactory;
-import master.flame.danmaku.danmaku.model.BaseDanmaku;
-import master.flame.danmaku.danmaku.model.DanmakuTimer;
-import master.flame.danmaku.danmaku.model.IDisplayer;
-import master.flame.danmaku.danmaku.model.android.DanmakuContext;
-import master.flame.danmaku.danmaku.model.android.Danmakus;
-import master.flame.danmaku.danmaku.parser.BaseDanmakuParser;
-import master.flame.danmaku.danmaku.parser.IDataSource;
-import master.flame.danmaku.danmaku.parser.android.BiliDanmukuParser;
-import master.flame.danmaku.danmaku.parser.android.BiliProtobufDanmakuParser;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -121,8 +105,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
     private boolean destroyed = false;
 
     private IjkMediaPlayer ijkPlayer;
-    private IDanmakuView mDanmakuView;
-    private DanmakuContext mContext;
 
     private SurfaceView surfaceView;
     private TextureView textureView;
@@ -137,11 +119,11 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
     private LinearLayout layout_speed, right_control, loading_info;
     private RelativeLayout bottom_buttons;
     private HorizontalScrollView right_second;
-    private LinearLayout card_subtitle, card_danmaku_send, card_page_selector, card_quality_selector, card_viewpoint_selector;
+    private LinearLayout card_subtitle, card_page_selector, card_quality_selector, card_viewpoint_selector;
 
     private ImageView img_loading;
     private AnimationDrawable anim_loading;
-    private ImageButton btn_control, btn_danmaku, btn_loop, btn_rotate, btn_menu, btn_subtitle, btn_danmaku_send,
+    private ImageButton btn_control, btn_loop, btn_rotate, btn_menu, btn_subtitle,
             btn_audio_only, btn_page_selector, btn_auto_next, btn_quality, btn_viewpoint, btn_debug;
     private HighEnergyProgressBar seekbar_progress;
     private SeekBar seekbar_speed;
@@ -150,12 +132,11 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
     private Timer progressTimer, speedTimer, loadingTimer, onlineTimer, surfaceTimer;
     private Handler mainHandler;
-    private Runnable danmakuSyncRunnable;
-    private String video_url, danmaku_url;
+    private String video_url;
     private MediaSession mediaSession;
 
-    private boolean isPlaying, isPrepared, hasDanmaku,
-            isOnlineVideo, isLiveMode, isSeeking, isDanmakuVisible;
+    private boolean isPlaying, isPrepared,
+            isOnlineVideo, isLiveMode, isSeeking;
     private boolean menu_opened = false;
     private boolean isAudioOnlyMode = false;
     private boolean isLocalAudioFile = false; // 标记是否为本地音频文件
@@ -186,8 +167,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
     private BatteryView batteryView;
     private BatteryManager batteryManager;
-
-    private File danmakuFile;
 
     private boolean screen_landscape, screen_round;
 
@@ -229,13 +208,10 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
             return false;
 
         video_url = intent.getStringExtra("url");
-        danmaku_url = intent.getStringExtra("danmaku");
         String title = intent.getStringExtra("title");
 
         if (video_url == null)
             return false;
-        if (danmaku_url != null)
-            Logu.v("弹幕", danmaku_url);
         Logu.v("视频", video_url);
         Logu.v("标题", title);
         text_title.setText(title);
@@ -250,7 +226,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
         isLiveMode = intent.getBooleanExtra("live_mode", false);
         isOnlineVideo = video_url.contains("http");
-        hasDanmaku = !danmaku_url.equals("");
 
         if (intent.hasExtra("pagenames") && intent.hasExtra("cids")) {
             pagenames = intent.getStringArrayListExtra("pagenames");
@@ -346,9 +321,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
             btn_control.setVisibility(View.GONE); // 直播模式隐藏暂停按钮，使用GONE而不是INVISIBLE以保持UI布局正确
             seekbar_progress.setVisibility(View.GONE);
             seekbar_progress.setEnabled(false);
-            streamDanmaku(null); // 用来初始化一下弹幕层
-            // danmuSocketConnect();
-            // 先把弹幕连接注释掉
         }
 
         layout_control.postDelayed(() -> CenterThreadPool.run(() -> { // 等界面加载完成
@@ -368,22 +340,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 });
                 setDisplay();
                 return;
-            }
-
-            runOnUiThread(() -> {
-                loading_text0.setText("装填弹幕中");
-                loading_text1.setText("(≧∇≦)");
-            });
-            if (isOnlineVideo) {
-                danmakuFile = new File(cachepath, "danmaku.xml");
-                downdanmu();
-            } else {
-                runOnUiThread(() -> btn_danmaku_send.setVisibility(View.GONE));
-                danmakuFile = new File(danmaku_url);
-                if (danmakuFile.exists())
-                    streamDanmaku(danmakuFile.toString());
-                else
-                    hasDanmaku = false;
             }
 
             if (!destroyed && SharedPreferencesUtil.getBoolean("player_subtitle_autoshow", true))
@@ -414,7 +370,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         right_second = findViewById(R.id.right_second);
         layout_card_bg = findViewById(R.id.card_bg);
         card_subtitle = findViewById(R.id.subtitle_card);
-        card_danmaku_send = findViewById(R.id.danmaku_send_card);
         card_page_selector = findViewById(R.id.page_selector_card);
         card_quality_selector = findViewById(R.id.quality_selector_card);
         card_viewpoint_selector = findViewById(R.id.viewpoint_selector_card);
@@ -425,11 +380,9 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         img_loading = findViewById(R.id.circle);
         text_progress = findViewById(R.id.text_progress);
         text_online = findViewById(R.id.text_online);
-        btn_danmaku = findViewById(R.id.danmaku_btn);
         btn_loop = findViewById(R.id.loop_btn);
         btn_rotate = findViewById(R.id.rotate_btn);
         btn_menu = findViewById(R.id.menu_btn);
-        btn_danmaku_send = findViewById(R.id.danmaku_send_btn);
         btn_subtitle = findViewById(R.id.subtitle_btn);
         btn_audio_only = findViewById(R.id.audio_only_btn);
         btn_control = findViewById(R.id.button_video);
@@ -443,7 +396,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         text_title = findViewById(R.id.text_title);
         text_volume = findViewById(R.id.showsound);
         layout_video = findViewById(R.id.videoArea);
-        mDanmakuView = findViewById(R.id.sv_danmaku);
         batteryView = findViewById(R.id.battery);
 
         text_speed = findViewById(R.id.text_speed);
@@ -542,8 +494,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                             float normalSpeed = speed_values[seekbar_speed.getProgress()];
                             if (ijkPlayer != null)
                                 ijkPlayer.setSpeed(normalSpeed);
-                            if (mDanmakuView != null)
-                                mDanmakuView.setSpeed(normalSpeed);
                             text_speed.setText(speed_strs[seekbar_speed.getProgress()]);
                         }
                         if (gesture_moved)
@@ -567,8 +517,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     float normalSpeed = speed_values[seekbar_speed.getProgress()];
                     if (ijkPlayer != null)
                         ijkPlayer.setSpeed(normalSpeed);
-                    if (mDanmakuView != null)
-                        mDanmakuView.setSpeed(normalSpeed);
                     text_speed.setText(speed_strs[seekbar_speed.getProgress()]);
                 }
                 return false;
@@ -590,8 +538,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     hidecon.run();
                     if (ijkPlayer != null)
                         ijkPlayer.setSpeed(3.0F);
-                    if (mDanmakuView != null)
-                        mDanmakuView.setSpeed(3.0f);
                     text_speed.setText("x 3.0");
                     onLongClick = true;
                     Logu.v("gesture", "longclick_down");
@@ -785,7 +731,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
         if (isLiveMode) {
             runOnUiThread(() -> loading_text0.setText("载入直播中"));
-            danmuSocketConnect();
         } else
             runOnUiThread(() -> loading_text0.setText("载入视频中"));
         try {
@@ -808,9 +753,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 checkEndInteractionQuestions();
                 if (questionShown) {
                     isPlaying = false;
-                    if (hasDanmaku && mDanmakuView != null) {
-                        mDanmakuView.pause();
-                    }
                     btn_control.setImageResource(R.drawable.btn_player_play);
                     return;
                 }
@@ -818,17 +760,11 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
             
             if (loop_enabled) {
                 ijkPlayer.seekTo(0);
-                if (hasDanmaku && mDanmakuView != null) {
-                    mDanmakuView.seekTo(0L);
-                }
                 ijkPlayer.start();
             } else if (auto_next_enabled && hasMultiplePages() && currentPageIndex < pagenames.size() - 1) {
                 switchToPage(currentPageIndex + 1);
             } else {
                 isPlaying = false;
-                if (hasDanmaku && mDanmakuView != null) {
-                    mDanmakuView.pause();
-                }
                 btn_control.setImageResource(R.drawable.btn_player_play);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && mediaSession != null) {
                     updateMediaSessionPlaybackState();
@@ -854,9 +790,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                         anim_loading.start();
                         loading_text0.setText("正在缓冲");
                         showLoadingSpeed();
-                        if (hasDanmaku && mDanmakuView != null && isPlaying) {
-                            mDanmakuView.pause();
-                        }
                     });
                 } else if (what == IMediaPlayer.MEDIA_INFO_BUFFERING_END) {
                     runOnUiThread(() -> {
@@ -864,9 +797,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                             loadingTimer.cancel();
                         loading_info.setVisibility(View.GONE);
                         anim_loading.stop();
-                        if (hasDanmaku && mDanmakuView != null && isPlaying) {
-                            mDanmakuView.resume();
-                        }
                     });
                 }
 
@@ -890,31 +820,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         video_all = (int) ijkPlayer.getDuration();
 
         changeVideoSize();
-
-        if ((isLiveMode || hasDanmaku) && mDanmakuView != null) {
-            mDanmakuView.start();
-        }
-        if (SharedPreferencesUtil.getBoolean("player_ui_showDanmakuBtn", true)) {
-            isDanmakuVisible = !SharedPreferencesUtil.getBoolean("pref_switch_danmaku", true);
-            btn_danmaku.setOnClickListener(view -> {
-                if (mDanmakuView == null)
-                    return;
-                if (isDanmakuVisible) {
-                    mDanmakuView.hide();
-                } else {
-                    mDanmakuView.show();
-                }
-                btn_danmaku.setImageResource((isDanmakuVisible ? R.mipmap.danmakuoff : R.mipmap.danmakuon));
-                isDanmakuVisible = !isDanmakuVisible;
-                SharedPreferencesUtil.putBoolean("pref_switch_danmaku", isDanmakuVisible);
-            });
-            btn_danmaku.performClick();
-
-            btn_danmaku.setVisibility(View.VISIBLE);
-        } else
-            btn_danmaku.setVisibility(View.GONE);
-        // 原作者居然把旋转按钮命名为danmaku_btn，也是没谁了...我改过来了 ----RobinNotBad
-        // 他大抵是觉得能用就行
 
         if (!isLiveMode) {
             if (loop_enabled)
@@ -976,9 +881,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         if (SharedPreferencesUtil.getBoolean("player_from_last", true) && !isLiveMode) {
             if (progress_history > 5) {
                 ijkPlayer.seekTo(progress_history);
-                if (hasDanmaku && mDanmakuView != null) {
-                    mDanmakuView.seekTo(progress_history);
-                }
                 Logu.d("进度跳转", String.valueOf(progress_history));
                 runOnUiThread(() -> MsgUtil.showMsg("已从上次的位置播放"));
             }
@@ -1210,7 +1112,7 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 if (isOnlineVideo)
                     subtitleLinks = PlayerApi.getSubtitleLinks(aid, cid);
                 else
-                    subtitleLinks = PlayerApi.getSubtitleLinks(new File(danmakuFile.getParentFile(), "subtitles"));
+                    subtitleLinks = PlayerApi.getSubtitleLinks(new File(getCacheDir(), "subtitles"));
             }
 
             if (subtitleLinks.length == 1) {
@@ -1258,180 +1160,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         }
     }
 
-    private void downdanmu() {
-        if (danmaku_url.isEmpty())
-            return;
-
-        boolean useNewApi = SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.NEW_DANMAKU_API, true);
-
-        if (useNewApi) {
-            downdanmuNew();
-        } else {
-            downdanmuOld();
-        }
-    }
-
-    private void downdanmuOld() {
-        try {
-            Response response = NetWorkUtil.get(danmaku_url, NetWorkUtil.webHeaders);
-            BufferedSink bufferedSink = null;
-            try {
-                if (!danmakuFile.exists())
-                    danmakuFile.createNewFile();
-                Sink sink = Okio.sink(danmakuFile);
-                byte[] decompressBytes = decompress(Objects.requireNonNull(response.body()).bytes());// 调用解压函数进行解压，返回包含解压后数据的byte数组
-                bufferedSink = Okio.buffer(sink);
-                bufferedSink.write(decompressBytes);// 将解压后数据写入文件（sink）中
-                bufferedSink.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            } finally {
-                if (bufferedSink != null) {
-                    bufferedSink.close();
-                }
-            }
-            streamDanmaku(danmakuFile.toString(), null);
-        } catch (Exception e) {
-            runOnUiThread(() -> MsgUtil.err(e));
-        }
-    }
-
-    private void downdanmuNew() {
-        try {
-            int estimatedDuration = 3600;
-
-            if (ijkPlayer != null) {
-                long duration = ijkPlayer.getDuration();
-                if (duration > 0) {
-                    estimatedDuration = (int) (duration / 1000);
-                }
-            }
-
-            Logu.d("新版弹幕", "开始获取新版弹幕，aid=" + aid + ", cid=" + cid);
-
-            java.util.List<DmSegMobileReply> segments = DanmakuApi.getAllVideoDanmaku(aid, cid, estimatedDuration);
-
-            if (segments.isEmpty()) {
-                Logu.w("新版弹幕", "未获取到弹幕，尝试使用旧版接口");
-                CenterThreadPool.run(() -> downdanmuOld());
-                return;
-            }
-
-            Logu.d("新版弹幕", "成功获取 " + segments.size() + " 个弹幕分段");
-
-            streamDanmaku(null, segments);
-        } catch (Exception e) {
-            e.printStackTrace();
-            Logu.e("新版弹幕", "获取失败: " + e.getMessage() + "，回退到旧版接口");
-            runOnUiThread(() -> MsgUtil.toast("新版弹幕获取失败，使用旧版接口"));
-            CenterThreadPool.run(() -> downdanmuOld());
-        }
-    }
-
-    private BaseDanmakuParser createParser(String stream) {
-        return createParser(stream, null);
-    }
-
-    private BaseDanmakuParser createParser(String stream, java.util.List<DmSegMobileReply> protobufSegments) {
-        if (protobufSegments != null && !protobufSegments.isEmpty()) {
-            BiliProtobufDanmakuParser parser = new BiliProtobufDanmakuParser();
-            parser.sharedPreferences = SharedPreferencesUtil.getSharedPreferences();
-            parser.setDanmakuSegments(protobufSegments);
-            return parser;
-        }
-
-        // 兼容性回退
-        if (stream == null) {
-            return new BaseDanmakuParser() {
-                @Override
-                protected Danmakus parse() {
-                    return new Danmakus();
-                }
-            };
-        }
-
-        ILoader loader = DanmakuLoaderFactory.create(DanmakuLoaderFactory.TAG_BILI);
-
-        assert loader != null;
-        loader.load(stream);
-        BaseDanmakuParser parser = new BiliDanmukuParser();
-        parser.sharedPreferences = SharedPreferencesUtil.getSharedPreferences();
-        IDataSource<?> dataSource = loader.getDataSource();
-        parser.load(dataSource);
-        return parser;
-    }
-
-    private void streamDanmaku(String danmakuFile) {
-        streamDanmaku(danmakuFile, null);
-    }
-
-    private void streamDanmaku(String danmakuFile, java.util.List<DmSegMobileReply> protobufSegments) {
-        Logu.v("danmaku", "stream");
-
-        mContext = DanmakuContext.create();
-        HashMap<Integer, Integer> maxLinesPair = new HashMap<>();
-        maxLinesPair.put(BaseDanmaku.TYPE_SCROLL_RL, SharedPreferencesUtil.getInt("player_danmaku_maxline", 15));
-        HashMap<Integer, Boolean> overlap = new HashMap<>();
-        overlap.put(BaseDanmaku.TYPE_SCROLL_LR, SharedPreferencesUtil.getBoolean("player_danmaku_allowoverlap", true));
-        overlap.put(BaseDanmaku.TYPE_FIX_BOTTOM, SharedPreferencesUtil.getBoolean("player_danmaku_allowoverlap", true));
-        mContext.setDanmakuStyle(IDisplayer.DANMAKU_STYLE_STROKEN, 1)
-                .setDuplicateMergingEnabled(SharedPreferencesUtil.getBoolean("player_danmaku_mergeduplicate", false))
-                .setScrollSpeedFactor(SharedPreferencesUtil.getFloat("player_danmaku_speed", 1.0f))
-                .setScaleTextSize(SharedPreferencesUtil.getFloat("player_danmaku_size", 0.7f))// 缩放值
-                .setMaximumLines(maxLinesPair)
-                .setDanmakuTransparency(SharedPreferencesUtil.getFloat("player_danmaku_transparency", 0.5f))
-                .preventOverlapping(overlap);
-
-        BaseDanmakuParser mParser = createParser(danmakuFile, protobufSegments);
-
-        mDanmakuView.setCallback(new DrawHandler.Callback() {
-            @Override
-            public void prepared() {
-                Logu.v("danmaku", "prepared");
-                String msg = protobufSegments != null
-                        ? "弹幕君准备完毕～(是新来的哦～)"
-                        : "弹幕君准备完毕～(*≧ω≦)";
-                addDanmaku(msg, Color.WHITE);
-            }
-
-            @Override
-            public void updateTimer(DanmakuTimer timer) {
-                if (ijkPlayer != null && isPrepared) {
-                    long currentPos = ijkPlayer.getCurrentPosition();
-                    timer.update(currentPos);
-                }
-            }
-
-            @Override
-            public void danmakuShown(BaseDanmaku danmaku) {
-            }
-
-            @Override
-            public void drawingFinished() {
-            }
-        });
-        mDanmakuView.enableDanmakuDrawingCache(true);
-        mDanmakuView.prepare(mParser, mContext);
-    }
-
-    public void addDanmaku(String text, int color) {
-        addDanmaku(text, color, 25, 1, 0);
-    }
-
-    public void addDanmaku(String text, int color, int textSize, int type, int backgroundColor) {
-        BaseDanmaku danmaku = mContext.mDanmakuFactory.createDanmaku(type);
-        if (text == null || danmaku == null || ijkPlayer == null)
-            return;
-        danmaku.text = text;
-        danmaku.padding = 5;
-        danmaku.priority = 1;
-        danmaku.textColor = color;
-        danmaku.backgroundColor = backgroundColor;
-        danmaku.textSize = textSize * (mContext.getDisplayer().getDensity() - 0.6f);
-        danmaku.time = mDanmakuView.getCurrentTime() + 100;
-        mDanmakuView.addDanmaku(danmaku);
-    }
-
     public static byte[] decompress(byte[] data) {
         byte[] output;
         Inflater decompresser = new Inflater(true);// 这个true是关键
@@ -1468,16 +1196,10 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     interactionData.edges.questions != null && !questionShown) {
                     if (!questionShown) {
                         ijkPlayer.seekTo(0);
-                        if (hasDanmaku && mDanmakuView != null) {
-                            mDanmakuView.seekTo(0L);
-                        }
                         Logu.v("播完重播");
                     }
                 } else {
                     ijkPlayer.seekTo(0);
-                    if (hasDanmaku && mDanmakuView != null) {
-                        mDanmakuView.seekTo(0L);
-                    }
                     Logu.v("播完重播");
                 }
             }
@@ -1577,9 +1299,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         isPlaying = false;
         if (ijkPlayer != null && isPrepared) {
             ijkPlayer.pause();
-            if (hasDanmaku && mDanmakuView != null) {
-                mDanmakuView.pause();
-            }
         }
         if (btn_control != null)
             btn_control.setImageResource(R.drawable.btn_player_play);
@@ -1592,9 +1311,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         isPlaying = true;
         if (ijkPlayer != null && isPrepared) {
             ijkPlayer.start();
-            if (hasDanmaku && mDanmakuView != null) {
-                mDanmakuView.resume();
-            }
         }
         if (btn_control != null)
             btn_control.setImageResource(R.drawable.btn_player_pause);
@@ -1663,17 +1379,11 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
         cancelAllTimers();
 
-        if (mDanmakuView != null) {
-            mDanmakuView.release();
-            mDanmakuView = null;
-        }
         if (ijkPlayer != null) {
             ijkPlayer.release();
             ijkPlayer = null;
         }
 
-        if (isOnlineVideo && danmakuFile != null && danmakuFile.exists())
-            danmakuFile.delete();
 
         if (liveWebSocket != null) {
             liveWebSocket.close(1000, "");
@@ -1715,55 +1425,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         layout_control.removeCallbacks(hidecon);
         text_volume.removeCallbacks(hideVolume);
         seekbar_progress.removeCallbacks(progressbarEnable);
-    }
-
-    OkHttpClient okHttpClient;
-
-    private void danmuSocketConnect() {
-        CenterThreadPool.run(() -> {
-            try {
-                String url = "https://api.live.bilibili.com/xlive/web-room/v1/index/getDanmuInfo?type=0&id=" + aid;
-                ArrayList<String> mHeaders = new ArrayList<>() {
-                    {
-                        add("Cookie");
-                        add(SharedPreferencesUtil.getString(SharedPreferencesUtil.cookies, ""));
-                        add("Referer");
-                        add("https://live.bilibili.com/" + aid);
-                        add("Origin");
-                        add("https://live.bilibili.com");
-                        add("User-Agent");
-                        add(USER_AGENT_WEB);
-                    }
-                };
-                Response response = NetWorkUtil.get(ConfInfoApi.signWBI(url), mHeaders);
-                JSONObject data = new JSONObject(Objects.requireNonNull(response.body()).string())
-                        .getJSONObject("data");
-                JSONObject host = data.getJSONArray("host_list").getJSONObject(0);
-
-                url = "wss://" + host.getString("host") + ":" + host.getInt("wss_port") + "/sub";
-                Logu.v("连接WebSocket", url);
-
-                okHttpClient = new OkHttpClient();
-                Request request = new Request.Builder()
-                        .url(url)
-                        .header("Cookie", SharedPreferencesUtil.getString(SharedPreferencesUtil.cookies, ""))
-                        .header("Origin", "https://live.bilibili.com")
-                        .header("User-Agent", USER_AGENT_WEB)
-                        .build();
-
-                PlayerDanmuClientListener listener = new PlayerDanmuClientListener();
-                listener.mid = mid;
-                listener.roomid = aid;
-                listener.key = data.getString("token");
-                listener.playerActivity = this;
-
-                liveWebSocket = okHttpClient.newWebSocket(request, listener);
-                // okHttpClient.dispatcher().executorService().shutdown();
-            } catch (Exception e) {
-                MsgUtil.showMsg("直播弹幕连接失败");
-                e.printStackTrace();
-            }
-        });
     }
 
     @SuppressLint("WrongConstant")
@@ -1892,10 +1553,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
 
             right_control.setPadding(0, 0, padding, 0);
 
-            RelativeLayout.LayoutParams danmakuParams = (RelativeLayout.LayoutParams) mDanmakuView.getLayoutParams();
-            danmakuParams.setMargins(0, padding * 3, 0, padding * 3);
-            mDanmakuView.setLayoutParams(danmakuParams);
-
             text_subtitle.setMaxWidth((int) (screen_width * 0.65));
 
             layout_top.setPadding(padding * 7, padding, padding * 7, 0);
@@ -1990,44 +1647,9 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
         layout_card_bg.setOnClickListener(view -> {
             layout_card_bg.setVisibility(View.GONE);
             card_subtitle.setVisibility(View.GONE);
-            card_danmaku_send.setVisibility(View.GONE);
             card_page_selector.setVisibility(View.GONE);
             card_quality_selector.setVisibility(View.GONE);
             card_viewpoint_selector.setVisibility(View.GONE);
-        });
-        btn_danmaku_send.setOnClickListener(view -> {
-            layout_card_bg.setVisibility(View.VISIBLE);
-            card_danmaku_send.setVisibility(View.VISIBLE);
-        });
-        findViewById(R.id.danmaku_send).setOnClickListener(view1 -> {
-            EditText editText = findViewById(R.id.danmaku_send_edit);
-            if (editText.getText().toString().isEmpty()) {
-                MsgUtil.showMsg("不能发送空弹幕喵");
-            } else {
-                layout_card_bg.setVisibility(View.GONE);
-                card_danmaku_send.setVisibility(View.GONE);
-
-                CenterThreadPool.run(() -> {
-                    try {
-                        MsgUtil.showMsg("正在发送~");
-
-                        int result = DanmakuApi.sendVideoDanmakuByAid(cid, editText.getText().toString(), aid,
-                                video_now, ToolsUtil.getRgb888(Color.WHITE), 1);
-
-                        if (result == 0) {
-                            MsgUtil.showMsg("发送成功喵~");
-                            runOnUiThread(() -> {
-                                addDanmaku(editText.getText().toString(), Color.WHITE);
-                                editText.setText("");
-                            });
-                        } else
-                            MsgUtil.showMsg("发送失败：" + result);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        MsgUtil.err(e);
-                    }
-                });
-            }
         });
     }
 
@@ -2053,9 +1675,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 if (isPrepared && !destroyed) {
                     int seekPos = seekbar_progress.getProgress();
                     ijkPlayer.seekTo(seekPos);
-                    if (hasDanmaku && mDanmakuView != null) {
-                        mDanmakuView.seekTo((long) seekPos);
-                    }
                     autohideReset();
                 }
             }
@@ -2069,8 +1688,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     text_speed.setText(speed_strs[position]);
                     if (ijkPlayer != null)
                         ijkPlayer.setSpeed(speed_values[position]);
-                    if (mDanmakuView != null)
-                        mDanmakuView.setSpeed(speed_values[position]);
                 }
             }
 
@@ -2121,9 +1738,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
     private void seekToPosition(long position) {
         if (ijkPlayer != null && isPrepared) {
             ijkPlayer.seekTo(position);
-            if (hasDanmaku && mDanmakuView != null) {
-                mDanmakuView.seekTo(position);
-            }
         }
     }
 
@@ -2141,9 +1755,6 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
             CenterThreadPool.run(() -> {
                 try {
                     runOnUiThread(() -> {
-                        if (hasDanmaku && mDanmakuView != null) {
-                            mDanmakuView.pause();
-                        }
                         if (ijkPlayer != null) {
                             ijkPlayer.stop();
                             ijkPlayer.release();
@@ -2199,12 +1810,8 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 // 进入听视频模式
                 text_speed.setVisibility(View.GONE);
                 btn_debug.setVisibility(View.GONE);
-                btn_danmaku.setVisibility(View.GONE);
                 layout_video.setVisibility(View.GONE);
                 layout_audio_only.setVisibility(View.VISIBLE);
-                if (mDanmakuView != null) {
-                    mDanmakuView.setVisibility(View.GONE);
-                }
                 if (text_audio_title != null) {
                     String title = text_title.getText().toString();
                     text_audio_title.setText(title.isEmpty() ? "听视频模式" : title);
@@ -2213,12 +1820,8 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                 // 退出听视频模式
                 text_speed.setVisibility(View.VISIBLE);
                 updateDebugButtonVisibility();
-                btn_danmaku.setVisibility(View.VISIBLE);
                 layout_video.setVisibility(View.VISIBLE);
                 layout_audio_only.setVisibility(View.GONE);
-                if (mDanmakuView != null && isDanmakuVisible) {
-                    mDanmakuView.setVisibility(View.VISIBLE);
-                }
             }
         });
     }
@@ -2361,14 +1964,9 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                         ijkPlayer.stop();
                         ijkPlayer.release();
                     }
-                    if (mDanmakuView != null) {
-                        mDanmakuView.release();
-                        mDanmakuView = null;
-                    }
 
                     cid = newCid;
                     video_url = playerData.videoUrl;
-                    danmaku_url = playerData.danmakuUrl;
                     text_title.setText(newTitle);
                     videoTitle = newTitle;
 
@@ -2404,26 +2002,16 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     }
 
                     ijkPlayer = new IjkMediaPlayer();
-                    mDanmakuView = findViewById(R.id.sv_danmaku);
-
+            
                     setDisplay();
 
                     layout_control.postDelayed(() -> CenterThreadPool.run(() -> {
                         if (destroyed)
                             return;
 
-                        runOnUiThread(() -> {
-                            loading_text0.setText("装填弹幕中");
-                            loading_text1.setText("(≧∇≦)");
-                        });
 
-                        if (isOnlineVideo) {
-                            danmakuFile = new File(getCacheDir(), "danmaku.xml");
-                            if (danmakuFile.exists()) {
-                                danmakuFile.delete();
-                            }
-                            downdanmu();
-                        }
+
+
 
                         if (!destroyed && SharedPreferencesUtil.getBoolean("player_subtitle_autoshow", true)) {
                             downSubtitle(false);
@@ -2900,14 +2488,9 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                         ijkPlayer.stop();
                         ijkPlayer.release();
                     }
-                    if (mDanmakuView != null) {
-                        mDanmakuView.release();
-                        mDanmakuView = null;
-                    }
                     
                     cid = targetCid;
                     video_url = playerData.videoUrl;
-                    danmaku_url = playerData.danmakuUrl;
                     text_title.setText(newData.title);
                     videoTitle = newData.title;
                     currentEdgeId = newData.edgeId;
@@ -2943,26 +2526,16 @@ public class PlayerActivity extends Activity implements IjkMediaPlayer.OnPrepare
                     }
                     
                     ijkPlayer = new IjkMediaPlayer();
-                    mDanmakuView = findViewById(R.id.sv_danmaku);
-                    
+                                
                     setDisplay();
                     
                     layout_control.postDelayed(() -> CenterThreadPool.run(() -> {
                         if (destroyed)
                             return;
                         
-                        runOnUiThread(() -> {
-                            loading_text0.setText("装填弹幕中");
-                            loading_text1.setText("(≧∇≦)");
-                        });
+
                         
-                        if (isOnlineVideo) {
-                            danmakuFile = new File(getCacheDir(), "danmaku.xml");
-                            if (danmakuFile.exists()) {
-                                danmakuFile.delete();
-                            }
-                            downdanmu();
-                        }
+
                         
                         if (!destroyed && SharedPreferencesUtil.getBoolean("player_subtitle_autoshow", true)) {
                             downSubtitle(false);

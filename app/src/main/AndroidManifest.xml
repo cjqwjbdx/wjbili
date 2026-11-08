@@ -85,19 +85,9 @@
             android:label="合集详情"
             android:screenOrientation="locked" />
         <activity
-            android:name=".activity.live.LiveInfoActivity"
+            android:name=".activity.LotteryActivity"
             android:exported="false"
-            android:label="直播详情页"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.live.FollowLiveActivity"
-            android:exported="false"
-            android:label="我关注的直播"
-            android:screenOrientation="locked" />
-        <activity
-            android:name=".activity.live.RecommendLiveActivity"
-            android:exported="false"
-            android:label="推荐直播"
+            android:label="抽奖查询"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.user.FollowingBangumisActivity"

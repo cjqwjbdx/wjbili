@@ -15,7 +15,6 @@ import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.ListChooseActivity;
 import com.RobinNotBad.BiliClient.activity.dynamic.DynamicActivity;
 import com.RobinNotBad.BiliClient.activity.dynamic.send.SendDynamicActivity;
-import com.RobinNotBad.BiliClient.activity.live.FollowLiveActivity;
 import com.RobinNotBad.BiliClient.model.Dynamic;
 import com.google.android.material.button.MaterialButton;
 
@@ -72,10 +71,8 @@ public class DynamicAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             writeDynamic.type.setOnClickListener((view) -> dynamicActivity.selectTypeLauncher
                     .launch(new Intent().setClass(context, ListChooseActivity.class).putExtra("title", "选择类型")
                             .putExtra("items", new ArrayList<>(Arrays.asList("全部", "视频投稿", "追番", "专栏")))));
-            writeDynamic.live.setOnClickListener(view -> {
-                Intent intent = new Intent(context, FollowLiveActivity.class);
-                context.startActivity(intent);
-            });
+            // wjbili: 已移除直播功能，隐藏"我关注的直播"入口
+            writeDynamic.live.setVisibility(View.GONE);
         } else if (holder instanceof DynamicHolder) {
             int realPosition = position - 1;
             if (realPosition < 0 || realPosition >= dynamicList.size())

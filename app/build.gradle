@@ -45,19 +45,9 @@ android {
         resConfigs 'zh'
     }
 
-    signingConfigs {
-        release {
-            def localProps = project.rootProject.file("local.properties")
-            if (localProps.exists() && new Properties() {{
-                load(localProps.newDataInputStream())
-            }}.hasProperty("KEY_PATH")) {
-                storeFile file(pro.getProperty("KEY_PATH") != null ? pro.getProperty("KEY_PATH") : "key.jks")
-                storePassword pro.getProperty("KEY_PASSWORD")
-                keyAlias pro.getProperty("ALIAS_NAME")
-                keyPassword pro.getProperty("ALIAS_PASSWORD")
-            }
-        }
-    }
+    // wjbili: 自用包直接用 AGP 自带的 debug keystore 签名，
+    // 保证 assembleRelease 产出的 APK 可直接 adb install，无需额外密钥配置。
+    // 若要正式分发，换成自己的 jks 并把口令放进不入库的 keystore.properties。
 
     buildTypes {
         release {
@@ -66,12 +56,7 @@ android {
             shrinkResources true
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            def localProps = project.rootProject.file("local.properties")
-            if (localProps.exists() && new Properties() {{
-                load(localProps.newDataInputStream())
-            }}.hasProperty("KEY_PATH")) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.debug
         }
         debug {
             buildConfigField "boolean", "BETA", String.valueOf(betaVer > 0)
@@ -117,13 +102,12 @@ dependencies {
     //implementation 'com.github.ctiao:ndkbitmap-armv7a:0.9.21'
     //implementation 'com.github.ctiao:ndkbitmap-x86:0.9.21'
     //ijk
+    // 内置播放器（外置播放失败时的回落链路），保留
     implementation project(path: ':ijkplayer-java')
-    implementation project(path: ':DanmakuFlameMaster')
-    implementation project(path: ':brotlij')
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    // wjbili 已移除（全工程零 Java 引用）：
-    //   androidx.asynclayoutinflater / androidx.multidex / org.brotli:dec / brotli4j
-    // 后两者还带 native .so，在 512 MB 设备上是纯负担。
-    // 本地模块 :brotlij 保留：PlayerDanmuClientListener 用 com.netease.hearttouch.brotlij.Brotli。
-    implementation 'com.google.protobuf:protobuf-javalite:3.21.12'
+    // wjbili 第二轮已移除：
+    //   :DanmakuFlameMaster（弹幕渲染库，含 ndkbitmap native .so）
+    //   :brotlij（直播弹幕 WebSocket 压缩，native .so）
+    //   com.google.protobuf:protobuf-javalite（手写 ProtobufParser 已删，全工程零引用）
+    // 第一轮已移除：androidx.asynclayoutinflater / androidx.multidex / org.brotli:dec / brotli4j
 }

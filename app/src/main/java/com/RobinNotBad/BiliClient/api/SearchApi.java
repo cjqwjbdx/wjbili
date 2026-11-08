@@ -34,7 +34,7 @@ public class SearchApi {
         url += "page=" + page +
                 "&keyword=" + URLEncoder.encode(search_keyword, "UTF-8") + "&seid=" + seid;
 
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(url)); // 得到一整个json
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(url)); // 得到一整个json
 
         if (all.isNull("data"))
             return null;
@@ -58,7 +58,7 @@ public class SearchApi {
         url += "page=" + page +
                 "&keyword=" + URLEncoder.encode(search_keyword, "UTF-8") + "&search_type=" + type + "&seid=" + seid;
 
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(url)); // 得到一整个json
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(url)); // 得到一整个json
 
         if (all.isNull("data"))
             return null;
@@ -170,7 +170,7 @@ public class SearchApi {
 
         String url = "https://s.search.bilibili.com/main/suggest?term=" + URLEncoder.encode(keyword, "UTF-8");
 
-        JSONObject response = NetWorkUtil.getJson(url);
+        JSONObject response = BiliAppFallback.get(url);
 
         if (response.getInt("code") == 0 && response.has("result")) {
             JSONObject result = response.getJSONObject("result");
@@ -189,7 +189,7 @@ public class SearchApi {
 
     public static String getDefaultSearchContent() throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/web-interface/wbi/search/default";
-        JSONObject response = NetWorkUtil.getJson(ConfInfoApi.signWBI(url));
+        JSONObject response = BiliAppFallback.get(ConfInfoApi.signWBI(url));
         if (response.getInt("code") == 0 && response.has("data")) {
             JSONObject data = response.getJSONObject("data");
             if (data.has("show_name") && !data.isNull("show_name")) {

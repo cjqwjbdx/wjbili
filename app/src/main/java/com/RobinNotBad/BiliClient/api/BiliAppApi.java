@@ -121,6 +121,14 @@ public final class BiliAppApi {
         return root;
     }
 
+    /**
+     * 以手机客户端身份请求一个原版 web 接口（路径与返回结构都不变）。
+     * 用于搜索 / 推荐 / 详情等尚未重写 Model 的接口增量迁移。
+     */
+    public static JSONObject webViaApp(String existingUrl) throws IOException, JSONException {
+        return getJson(BiliAppSign.signExistingUrl(existingUrl));
+    }
+
     // ---------------------------------------------------------------- TV 扫码登录
 
     public static final class QrTicket {

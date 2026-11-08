@@ -76,11 +76,15 @@ public class SplashActivity extends Activity {
 
             if (SharedPreferencesUtil.getBoolean(SharedPreferencesUtil.setup, false)) {//判断是否设置完成
                 try {
-                    // 未登录时请求bilibili.com
-                    if (SharedPreferencesUtil.getLong("mid", 0) != 0) {
+                    // wjbili: 手机端身份只依赖 access_key，跳过旧版 Cookie 刷新链
+                    //（cookieInfo / correspondPath / refreshCsrf 每次启动要打 3 次网络请求）。
+                    // 仅当从旧版本升级、只有 Cookie 而没有 access_key 时才保留兼容路径。
+                    if (SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "").isEmpty()
+                            && SharedPreferencesUtil.getLong("mid", 0) != 0) {
                         checkCookieRefresh();
                     }
 
+                    // 匿名 buvid3 / _uuid 等 Cookie 仍是 web 回落链路所需，保留
                     CookiesApi.checkCookies();
 
                     String firstActivity = null;

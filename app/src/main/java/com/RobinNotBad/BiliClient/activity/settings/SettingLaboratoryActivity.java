@@ -27,8 +27,8 @@ public class SettingLaboratoryActivity extends RefreshListActivity {
         final List<SettingSection> sectionList = new ArrayList<>() {
             {
                 add(new SettingSection("title", "可用性", "", "", ""));
-                add(new SettingSection("switch", "新版弹幕获取方式", "new_danmaku_api",
-                        getString(R.string.desc_new_danmaku_api), "true"));
+                add(new SettingSection("switch", "手机端 API 通道", "wjbili_app_api",
+                        "优先以手机客户端身份请求 B 站接口，失败自动回落 web；真机若被风控可关闭此项", "true"));
                 add(new SettingSection("switch", "私信未读标记", SharedPreferencesUtil.PRIVATE_MSG_UNREAD_BADGE_ENABLE,
                         getString(R.string.desc_private_msg_unread_badge_enable), "false"));
 

@@ -17,3 +17,6 @@ local.properties
 *.jks
 *.keystore
 Thumbs.db
+
+# wjbili：构建产物副本（本体在 app/build/outputs 下，已由 */build/ 忽略）
+dist/*.apk

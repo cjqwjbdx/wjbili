@@ -29,7 +29,7 @@ import java.util.List;
 public class VideoInfoApi {
     public static VideoInfo getVideoInfo(String bvid) throws IOException, JSONException {  //通过bvid获取json
         String url = "https://api.bilibili.com/x/web-interface/view?bvid=" + bvid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         if (!result.has("data")) return null;
         VideoInfo videoInfo = getInfoByJson(result.getJSONObject("data"));
         LikeCoinFavApi.getVideoStats(videoInfo);
@@ -38,7 +38,7 @@ public class VideoInfoApi {
 
     public static VideoInfo getVideoInfo(long aid) throws IOException, JSONException {  //通过aid获取json
         String url = "https://api.bilibili.com/x/web-interface/view?aid=" + aid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         if (!result.has("data")) return null;
         VideoInfo videoInfo = getInfoByJson(result.getJSONObject("data"));
         LikeCoinFavApi.getVideoStats(videoInfo);
@@ -48,13 +48,13 @@ public class VideoInfoApi {
 
     public static String getTags(String bvid) throws IOException, JSONException {  //通过bvid获取tag
         String url = "https://api.bilibili.com/x/tag/archive/tags?bvid=" + bvid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         return analyzeTags(result.getJSONArray("data"));
     }
 
     public static String getTags(long aid) throws IOException, JSONException {  //通过aid获取tag
         String url = "https://api.bilibili.com/x/tag/archive/tags?aid=" + aid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         return analyzeTags(result.getJSONArray("data"));
     }
 
@@ -249,7 +249,7 @@ public class VideoInfoApi {
 
     public static String getWatching(long aid, long cid) throws IOException, JSONException {
         String url = "https://api.bilibili.com/x/player/online/total?aid=" + aid + "&cid=" + cid;
-        JSONObject result = NetWorkUtil.getJson(url);
+        JSONObject result = BiliAppFallback.get(url);
         if (result.has("data") && !result.isNull("data")) {
             JSONObject data = result.getJSONObject("data");
             if (data.has("total") && !data.isNull("total")) {

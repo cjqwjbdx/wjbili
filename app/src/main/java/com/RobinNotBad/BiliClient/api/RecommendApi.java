@@ -34,7 +34,7 @@ public class RecommendApi {
                 .put("uniq_id", UNIQ_ID)
                 .put("screen", "1100-2056");
 
-        JSONObject result = NetWorkUtil.getJson(ConfInfoApi.signWBI(url));  //得到一整个json
+        JSONObject result = BiliAppFallback.get(ConfInfoApi.signWBI(url));  //得到一整个json
 
         JSONObject data = result.getJSONObject("data");  //推荐列表中的data项又是一个json，把它提出来
 
@@ -58,7 +58,7 @@ public class RecommendApi {
     public static ArrayList<VideoCard> getRelated(long aid) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/web-interface/archive/related?aid=" + aid;
 
-        JSONObject result = NetWorkUtil.getJson(url);  //得到一整个json
+        JSONObject result = BiliAppFallback.get(url);  //得到一整个json
 
         ArrayList<VideoCard> videoList = new ArrayList<>();
         if (result.has("data") && !result.isNull("data")) {
@@ -84,7 +84,7 @@ public class RecommendApi {
 
         String url = "https://api.bilibili.com/x/web-interface/popular?pn=" + page + "&ps=10";
 
-        JSONObject result = NetWorkUtil.getJson(url);  //得到一整个json
+        JSONObject result = BiliAppFallback.get(url);  //得到一整个json
 
         if (result.has("data") && !result.isNull("data")) {
             if (result.getJSONObject("data").has("list")) {
@@ -108,7 +108,7 @@ public class RecommendApi {
 
         String url = "https://api.bilibili.com/x/web-interface/popular/precious?page=" + page + "&page_size=10";
 
-        JSONObject result = NetWorkUtil.getJson(url);  //得到一整个json
+        JSONObject result = BiliAppFallback.get(url);  //得到一整个json
 
         if (result.has("data") && !result.isNull("data")) {
             if (result.getJSONObject("data").has("list")) {

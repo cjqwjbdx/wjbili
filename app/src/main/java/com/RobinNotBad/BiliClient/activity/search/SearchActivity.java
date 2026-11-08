@@ -128,7 +128,7 @@ public class SearchActivity extends InstanceActivity {
             FragmentStateAdapter vpfAdapter = new FragmentStateAdapter(this) {
                 @Override
                 public int getItemCount() {
-                    return 4;
+                    return 3; // wjbili: 已移除直播 tab
                 }
 
                 @NonNull
@@ -140,8 +140,6 @@ public class SearchActivity extends InstanceActivity {
                         return SearchArticleFragment.newInstance();
                     if (position == 2)
                         return SearchUserFragment.newInstance();
-                    if (position == 3)
-                        return SearchLiveFragment.newInstance();
                     throw new IllegalArgumentException(
                             "return value of getItemCount() method maybe not associate with argument position");
                 }

@@ -68,21 +68,33 @@ bash gradlew :app:assembleDebug --no-daemon
 
 ## 4. 常用命令
 
+**每次构建前都要先设 `JAVA_HOME`**（否则会落到 JDK 21 报 `major version 65`）：
+
 ```bash
-# 只编译 Java，快速定位源码错误（不打包）
-gradle :app:compileDebugJavaWithJavac --no-daemon
+cd "$PROJECT_DIR"
+export JAVA_HOME="$PROJECT_DIR/.tools/jdk-17.0.20.1+1"
+
+# 只编译 Java，快速定位源码错误（不打包，最快）
+bash gradlew :app:compileDebugJavaWithJavac --no-daemon --offline
 
 # 打 debug APK
-gradle :app:assembleDebug --no-daemon
+bash gradlew :app:assembleDebug --no-daemon --offline
 
-# 打 release（R8 + shrinkResources，体积/内存最优，需要签名配置）
-gradle :app:assembleRelease --no-daemon
+# 打 release APK（R8 + shrinkResources，已签名，可直接安装）
+bash gradlew :app:assembleRelease --no-daemon --offline
 
-# 依赖损坏时强制刷新
-gradle :app:assembleDebug --no-daemon --refresh-dependencies
+# 依赖损坏 / 缺依赖时强制刷新（去掉 --offline）
+bash gradlew :app:assembleRelease --no-daemon --refresh-dependencies
 ```
 
-产物：`app/build/outputs/apk/debug/app-debug.apk`
+> `--offline` 只在依赖已缓存后可用。首次跑 `assembleRelease` 会去拉
+> `com.android.tools.lint:lint-gradle:30.3.1`（`extractReleaseAnnotations`），
+> 必须联网；之后就可以一直 `--offline`。
+
+产物：
+- debug：`app/build/outputs/apk/debug/app-debug.apk`
+- release：`app/build/outputs/apk/release/app-release.apk`
+- 交付副本：`dist/wjbili-0.1.0-release.apk`（`dist/*.apk` 不入库）
 
 ## 5. 签名层独立验证（不依赖 Android SDK）
 
@@ -118,7 +130,7 @@ adb shell dumpsys meminfo com.RobinNotBad.BiliClient     # PSS / Dalvik Heap / N
 
 ---
 
-## 7. 本轮构建结果（已验证）
+## 7. 第一轮构建结果（debug，历史记录）
 
 ```
 BUILD SUCCESSFUL in 5m 6s — 84 actionable tasks: 84 executed
@@ -138,3 +150,40 @@ BUILD SUCCESSFUL in 5m 6s — 84 actionable tasks: 84 executed
 默认外置播放路径不会加载它们，但 APK 体积与安装占用仍在；第二轮物理删除直播/弹幕后
 （`DESIGN.md` §10）可把 `ijkplayer-java` / `DanmakuFlameMaster` / `brotlij` 三个模块一起从
 `settings.gradle` 移除，届时 dex 数与 native 体积都会有明显下降。release 构建还会经 R8 + `shrinkResources`。
+（第二轮已按此完成，结果见 §8。）
+
+---
+
+## 8. 第二轮构建结果（release，最终交付）
+
+```
+BUILD SUCCESSFUL in 5m 42s — 72 actionable tasks: 16 executed, 56 up-to-date
+```
+
+交付文件：`dist/wjbili-0.1.0-release.apk`，**5.34 MB**（第一轮 debug 包 11 MB）。
+
+| 验证项 | 结果 |
+|---|---|
+| `apksigner verify` | **Verifies**，v1 (JAR) + v2 均 true，签名者 1 个（Android Debug 证书） |
+| 可直接安装 | 是。`signingConfig signingConfigs.debug`，无需额外密钥配置 |
+| dex 数量 | **1 个 `classes.dex`**（R8 后方法数已低于 65K，release 实际不需要多 dex） |
+| 打包 ABI | 仅 `armeabi-v7a` |
+| native 库 | 只剩 3 个 ijkplayer 回落所需：`libijkffmpeg.so` / `libijkplayer.so` / `libijksdl.so` |
+| 新增类进入 dex | `BiliAppSign` / `BiliAppApi` / `BiliAppFallback` / `LotteryApi` / `LotteryActivity` 全部命中 |
+| 已删内容确认 | dex 中无 `master.flame`、`DanmakuFlameMaster`、`DanmakuApi`、`LiveApi`、`LiveInfoActivity`、`hearttouch`、`MultiDex` |
+| APK 条目数 | 1169 |
+
+第一轮 debug 包里的 `libbrotli.so`、`libndkbitmap.so` 与 mips / x86 目录已从 `app/libs` 物理删除。
+
+**`multiDexEnabled` 结论**：release 经 R8 后只有 1 个 dex，该开关对最终包已无实际影响；
+但 debug 构建不 minify 时方法数仍超 65K，因此配置里保留 `true`。minSdk 21 下由 ART 原生处理，
+没有 `androidx.multidex` 支持库开销（dex 中已验证无 `MultiDex`）。
+
+**签名提醒**：用的是 AGP 自带 debug keystore，只适合自用/测试。若要分发，请换成自己的 jks
+并把口令放进不入库的 `keystore.properties`（`.gitignore` 已忽略 `*.jks` / `*.keystore`）。
+
+安装命令：
+
+```bash
+adb install -r "./dist/wjbili-0.1.0-release.apk"
+```

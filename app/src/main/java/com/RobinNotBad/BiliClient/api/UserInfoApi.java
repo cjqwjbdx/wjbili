@@ -91,7 +91,7 @@ public class UserInfoApi {
     public static JSONObject getUserSpaceInfo(long mid) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/space/wbi/acc/info?";
         url += "mid=" + mid;
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(DmImgParamUtil.getDmImgParamsUrl(url)));
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(DmImgParamUtil.getDmImgParamsUrl(url)));
         if (all.has("data") && !all.isNull("data")) {
             return all.getJSONObject("data");
         }
@@ -143,7 +143,7 @@ public class UserInfoApi {
         String url = "https://api.bilibili.com/x/space/wbi/arc/search?";
         url += "keyword=" + searchKeyword + "&mid=" + mid + "&order_avoided=true&order=pubdate&pn=" + page
                 + "&ps=40&tid=0&web_location=333.999";
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(DmImgParamUtil.getDmImgParamsUrl(url)));
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(DmImgParamUtil.getDmImgParamsUrl(url)));
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
             JSONObject list = data.getJSONObject("list");
@@ -172,7 +172,7 @@ public class UserInfoApi {
         String url = "https://api.bilibili.com/x/space/wbi/article?";
         url += "mid=" + mid + "&order_avoided=true&order=pubdate&pn=" + page
                 + "&ps=30&tid=0";
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(url), NetWorkUtil.webHeaders);
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(url), NetWorkUtil.webHeaders);
         if (all.has("data") && !all.isNull("data")) {
             JSONObject data = all.getJSONObject("data");
             if (data.has("articles")) {

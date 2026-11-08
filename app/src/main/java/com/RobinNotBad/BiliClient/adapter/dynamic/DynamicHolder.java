@@ -289,8 +289,8 @@ public class DynamicHolder extends RecyclerView.ViewHolder {
                         videoCardHolder = new VideoCardHolder(cell_dynamic_video);
                     }
                     videoCardHolder.showVideoCard(childLiveCard, context);
-                    cell_dynamic_video.setOnClickListener(
-                            view -> TerminalContext.getInstance().enterLiveDetailPage(context, liveRoom.roomid));
+                    // wjbili: 直播详情页已移除，动态中的直播卡片只展示不跳转
+                    cell_dynamic_video.setOnClickListener(null);
                     cell_dynamic_video.setVisibility(View.VISIBLE);
                     break;
 

@@ -55,18 +55,7 @@ public class SettingTerminalPlayerActivity extends RefreshListActivity {
 
                 add(new SettingSection("switch", "显示高能进度条", "player_high_energy",
                         getString(R.string.desc_player_high_energy), "false"));
-                add(new SettingSection("switch", "弹幕允许重叠", "player_danmaku_allowoverlap", "", "true"));
-                add(new SettingSection("switch", "合并重复弹幕", "player_danmaku_mergeduplicate", "",
-                        "false"));
-                add(new SettingSection("switch", "强制为滚动弹幕", "player_danmaku_forceR2L",
-                        getString(R.string.desc_danmaku_force_r2l), "false"));
-                add(new SettingSection("switch", "显示直播弹幕发送者", "player_danmaku_showsender",
-                        getString(R.string.desc_danmaku_showsender), "true"));
-                add(new SettingSection("input_int", "弹幕最大行数", "player_danmaku_maxline", "", "10"));
-                add(new SettingSection("input_float", "弹幕字号大小", "player_danmaku_size", "", "0.7"));
-                add(new SettingSection("input_float", "弹幕不透明度", "player_danmaku_transparency", "",
-                        "0.5"));
-                add(new SettingSection("input_float", "弹幕速度", "player_danmaku_speed", "", "1.0"));
+                // wjbili: 弹幕渲染已整体移除，相关开关一并去掉
 
                 add(new SettingSection("divider", "", "", "", ""));
 

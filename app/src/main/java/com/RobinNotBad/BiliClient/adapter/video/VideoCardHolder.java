@@ -53,12 +53,17 @@ public class VideoCardHolder extends RecyclerView.ViewHolder {
             viewCount.setText(str_viewCount);
         }
 
+        // wjbili 小方屏约束：内容图必须有文本替代（ui-ux-pro-max 验收项 4）
+        cover.setContentDescription(videoCard.title == null ? "视频封面" : videoCard.title);
+
         try {
             String coverUrl = GlideUtil.url(videoCard.cover);
             if (!coverUrl.equals(lastCoverUrl)) {
                 lastCoverUrl = coverUrl;
                 Glide.with(BiliTerminal.context).asDrawable().load(coverUrl)
-                        .transition(GlideUtil.getTransitionOptions())
+                        // 硬限制解码尺寸：小方屏列表封面 240x135 足够，不解码原图
+                        .override(240, 135)
+                        // 去掉淡入过渡：低配设备上保持加载反馈稳定，避免闪烁
                         .placeholder(R.mipmap.placeholder)
                         .format(DecodeFormat.PREFER_RGB_565)
                         .diskCacheStrategy(DiskCacheStrategy.NONE)

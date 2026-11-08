@@ -24,7 +24,7 @@ public class ArticleApi {
     public static ArticleInfo getArticle(long id) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/article/view?";
         url += "id=" + id + "&gaia_source=main_web&web_location=333.976";
-        JSONObject result = NetWorkUtil.getJson(ConfInfoApi.signWBI(url));
+        JSONObject result = BiliAppFallback.get(ConfInfoApi.signWBI(url));
         
         if (result == null) {
             throw new IOException("API响应为空");
@@ -97,7 +97,7 @@ public class ArticleApi {
     public static ArticleInfo getArticleViewInfo(long id) throws JSONException, IOException {
         String url = "https://api.bilibili.com/x/article/viewinfo?";
         url += "id=" + id + "&gaia_source=main_web&web_location=333.976&mobi_app=pc&from=web";
-        JSONObject result = NetWorkUtil.getJson(ConfInfoApi.signWBI(url));
+        JSONObject result = BiliAppFallback.get(ConfInfoApi.signWBI(url));
         if (!result.has("data")) return null;
         JSONObject data = result.getJSONObject("data");
 

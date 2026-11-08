@@ -11,11 +11,9 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.RobinNotBad.BiliClient.activity.article.OpusInfoActivity;
-import com.RobinNotBad.BiliClient.activity.live.LiveInfoActivity;
 import com.RobinNotBad.BiliClient.activity.video.info.VideoInfoActivity;
 import com.RobinNotBad.BiliClient.api.ArticleApi;
 import com.RobinNotBad.BiliClient.api.DynamicApi;
-import com.RobinNotBad.BiliClient.api.LiveApi;
 import com.RobinNotBad.BiliClient.api.OpusApi;
 import com.RobinNotBad.BiliClient.api.ReplyApi;
 import com.RobinNotBad.BiliClient.api.UserInfoApi;
@@ -23,15 +21,11 @@ import com.RobinNotBad.BiliClient.api.VideoInfoApi;
 import com.RobinNotBad.BiliClient.model.ArticleInfo;
 import com.RobinNotBad.BiliClient.model.ContentType;
 import com.RobinNotBad.BiliClient.model.Dynamic;
-import com.RobinNotBad.BiliClient.model.LiveInfo;
-import com.RobinNotBad.BiliClient.model.LivePlayInfo;
-import com.RobinNotBad.BiliClient.model.LiveRoom;
 import com.RobinNotBad.BiliClient.model.Opus;
 import com.RobinNotBad.BiliClient.model.Reply;
 import com.RobinNotBad.BiliClient.model.UserInfo;
 import com.RobinNotBad.BiliClient.model.VideoInfo;
 
-import java.util.concurrent.Future;
 
 /**
  * @author silent碎月
@@ -227,38 +221,7 @@ public class TerminalContext {
         }
     }
 
-    /**
-     * 进行一个直播详情页的启动
-     *
-     * @param context Android上下文对象
-     * @param roomId  直播房间号
-     */
-    public void enterLiveDetailPage(Context context, long roomId) {
-        Intent intent = new Intent(context, LiveInfoActivity.class);
-        intent.putExtra("room_id", roomId);
-        context.startActivity(intent);
-    }
-
-    public Result<LiveInfo> fetchLiveInfo(long roomId, boolean saveToCache) {
-        Future<LivePlayInfo> livePlayInfoFuture = CenterThreadPool.supplyAsyncWithFuture(() -> LiveApi.getRoomPlayInfo(roomId, 80));
-        //利用future的特性让UserInfo在后面慢慢下着，同时开始下载LiveRoom，这里要等待LiveRoom下载完成。
-        try {
-            LiveRoom liveRoom = LiveApi.getRoomInfo(roomId);
-            if (liveRoom == null) {
-                return Result.failure(new IllegalTerminalStateException("liveRoom is null"));
-            }
-            //LiveRoom下载完成后下UserInfo
-            UserInfo userInfo = UserInfoApi.getUserInfo(liveRoom.uid);
-            LivePlayInfo playInfo = livePlayInfoFuture.get();
-            LiveInfo liveInfo = new LiveInfo(userInfo, liveRoom, playInfo);
-            if (saveToCache) {
-                contentLruCache.put(ContentType.Live.getTypeCode() + "_" + roomId, liveInfo);
-            }
-            return Result.success(liveInfo);
-        } catch (Exception t) {
-            return Result.failure(t);
-        }
-    }
+    // wjbili: 直播详情页 / 直播信息抓取已整体移除
     // ---------------------------详情页跳转功能 end---------------------------------------
 
     /**
@@ -333,16 +296,6 @@ public class TerminalContext {
         }
     }
 
-    public LiveData<Result<LiveInfo>> getLiveInfoByRoomId(long roomId) {
-        String key = ContentType.Live.getTypeCode() + "_" + roomId;
-        Object obj = contentLruCache.get(key);
-        if (!(obj instanceof LiveInfo)) {
-            return CenterThreadPool.supplyAsyncWithLiveData(() -> fetchLiveInfo(roomId, true).getOrThrow());
-        } else {
-            return new MutableLiveData<>(Result.success((LiveInfo) obj));
-        }
-    }
-
     public LiveData<Result<Reply>> getReply(ContentType contentType, long contentId, long replyId) {
         String key = contentType.getTypeCode() + "_" + contentId + "_" + replyId;
         Object obj = contentLruCache.get(key);
@@ -366,8 +319,6 @@ public class TerminalContext {
             return ContentType.Article.getTypeCode() + "_" + ((ArticleInfo) item).id;
         } else if (item instanceof Dynamic) {
             return ContentType.Dynamic.getTypeCode() + "_" + ((Dynamic) item).dynamicId;
-        } else if (item instanceof LiveInfo) {
-            return ContentType.Live.getTypeCode() + "_" + ((LiveInfo) item).getLiveRoom().roomid;
         } else if (item instanceof Reply) {
             Reply reply = (Reply) item;
         }

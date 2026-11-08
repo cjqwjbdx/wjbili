@@ -151,9 +151,8 @@ public class SearchFragment extends Fragment {
     }
 
     public RecyclerView.LayoutManager getLayoutManager() {
-        return SharedPreferencesUtil.getBoolean("ui_landscape", false)
-                ? new CustomGridManager(requireContext(), 3)
-                : new CustomLinearManager(requireContext());
+        // wjbili: 手表小方屏固定单列。三栏会同时解码 3 倍封面，512 MB 设备易 OOM。
+        return new CustomLinearManager(requireContext());
     }
 
     public void update(String keyword) {

@@ -112,7 +112,7 @@ public class ReplyApi {
 
         //Log.e("debug-评论区链接", url);
 
-        JSONObject all = NetWorkUtil.getJson(ConfInfoApi.signWBI(url));
+        JSONObject all = BiliAppFallback.get(ConfInfoApi.signWBI(url));
 
         //Log.e("debug-评论区",all.toString());
 

@@ -57,6 +57,8 @@ v2 建议「把 32 个 Api 砍到 8 个」。用户本轮明确改为：
 | `api/BiliAppSign.java` | appkey 公共参数注入 + MD5 签名 + URL/form 构造。**纯 Java、零 Android 依赖**，可独立编译 | JDK only |
 | `api/BiliAppApi.java` | 手机端 REST：播放地址（UGC/番剧 `fnval=1`）、`x/v2/view`、`x/v2/search`、TV 扫码 `auth_code/poll`、`refreshToken` | NetWorkUtil + BiliAppSign |
 | `api/LotteryApi.java` | 动态抽奖信息**只读**查询（开奖时间/状态/参与人数/奖品） | NetWorkUtil.webHeaders |
+| `api/BiliAppFallback.java` | 双通道取数：手机端身份优先、`code!=0`/异常自动回落 web | BiliAppApi + NetWorkUtil |
+| `activity/LotteryActivity.java` | 抽奖查询页（小屏单列、48dp 触控、只读） | LotteryApi |
 | `docs/*`、`README.md` | 本设计与构建说明 | — |
 
 ### 修改
@@ -96,7 +98,7 @@ v2 建议「把 32 个 Api 砍到 8 个」。用户本轮明确改为：
 4. **内容图文本替代**：封面必须有 `contentDescription`（标题），不能为空。
 5. **小屏结构**：单列、触控区 ≥ 44 dp、去掉多栏与横滑、避免固定宽度容器；字号正文 ≥ 12sp、行高 1.5。
 
-> 本轮只落地了第 2 项（Glide 全局配置）与二维码尺寸；其余为**验收项**，在下一轮布局改造时逐条核对。
+> 第二轮已全部落地，逐项实现见 §10.4。骨架屏未单独引入（原工程的 `loading_info` / `placeholder` 已提供稳定反馈，再加一层会多占内存）。
 
 ## 7. 内存预算
 
@@ -129,19 +131,53 @@ v2 建议「把 32 个 Api 砍到 8 个」。用户本轮明确改为：
 - **`fnval=1` 并非所有稿件都给 MP4**：部分新稿件只有 DASH，走回落路径。
 - **外置播放器 header**：B 站 CDN 校验 Referer/UA，若播放器忽略 extra 会 403，需真机确认；必要时自建本地代理转发（会增加内存，不推荐）。
 - **`x/v2/view` / `x/v2/search` 的 JSON 结构未核对**，Model 迁移前必须抓包。
-- **两套身份并存期间**，未登录的 web 接口仍可能拉 Cookie 刷新链；第二轮全量切完后才能真正删掉 `ConfInfoApi / CookieRefreshApi / CookiesApi`。
+- **两套身份并存**：第二轮改为 `BiliAppFallback` 双通道（手机端优先、web 回落），WBI/Cookie 类因此保留。彻底删除需先抓包核对 12 个接口的 app 端字段，见 §10.3。
 - 上游 2.9.8-fix 只有 APK、公开仓库未同步源码，源码基线就是 `develop` / `v2.9.5-fix` 这一带。
 
-## 10. 第二轮清单（本轮刻意未做，避免编译错误成片）
+## 10. 第二轮执行结果（已完成）
 
-1. **物理删直播**：`activity/live/*`、`activity/search/SearchLiveFragment.java`、`adapter/LiveCardAdapter.java`、`api/LiveApi.java`、`model/Live*.java`、对应 layout 与 Manifest 条目 + 菜单入口。
-2. **物理删弹幕渲染**：`DanmakuFlameMaster` 模块、`PlayerDanmuClientListener`、`DanmakuApi` 的 WBI/seg.so 分支、`PlayerActivity` 弹幕开关；从 `settings.gradle` 移除该模块。可同时移除 `:brotlij`（只服务直播弹幕压缩）。
-3. 把 `VideoInfoApi / SearchApi / RecommendApi` 迁到 `app.bilibili.com/x/v2/*`，重写 Model。
-4. 删 WBI/Cookie 类（`ConfInfoApi / CookieRefreshApi / CookiesApi / DmImgParamUtil`），`NetWorkUtil` 只留 `appHeaders()`。
-5. 小屏布局改造：单列、44 dp 触控、`contentDescription`、列表 `override(240,135)`、加载骨架。
-6. 评估 R8 后方法数：若 < 65K，把 `multiDexEnabled` 设为 `false` 再省一个 dex 的常驻开销。
-7. （可选）B 档 gRPC `PlayView` 兜底：`playurl.proto` 16 KB、零 import，`protoc --java_out=lite` 生成 Java 类复用现有 `protobuf-javalite`；注意修上游两个 bug（帧头长度应为 4 字节大端、`OkHttpClient` 必须单例）。
-8. 抽奖 UI 入口：挂在动态详情页，展示 `LotteryApi.LotteryInfo`。
+### 10.1 直播：物理删除 ✅
+
+删除 `activity/live/*`（3 个）、`SearchLiveFragment`、`LiveCardAdapter`、`LiveApi`、`LiveInfo`、`LivePlayInfo`、`activity_live_info.xml`，清掉 MenuActivity / SearchActivity（4→3 tab）/ DynamicAdapter / UserDynamicAdapter / TerminalContext / AndroidManifest 的全部入口。
+
+**偏差**：保留 `model/LiveRoom.java`。它被 `DynamicHolder`（动态中的直播卡片）、`DynamicApi`、`UserInfoApi`、`UserInfo` 引用，删掉会连锁破坏「动态」「我的空间」等非直播功能，而它只是一个纯 POJO，既无 native 库也不常驻内存。动态卡片改为只展示不跳转。
+
+### 10.2 弹幕：物理删除 ✅
+
+- 用带自检的脚本从 `PlayerActivity.java`（3105 行）结构化剥离 ~90 处弹幕调用，源码 123.6 KB → 105.0 KB；内置播放器的播放、倍速、字幕、分 P、互动视频等能力全部保留。
+- 删除 `DanmakuApi` / `DanmakuElem` / `DmSegMobileReply` / `ProtobufParser` / `PlayerDanmuClientListener`。
+- 从 `settings.gradle` 移除 `:DanmakuFlameMaster` 与 `:brotlij` 两个模块并删掉目录；`app/build.gradle` 同步移除两个 project 依赖与零引用的 `protobuf-javalite`。
+- `activity_player.xml` 里的自定义 `DanmakuView` 换成占位 `View`（已 GONE），弹幕按钮隐藏；`-keep class com.netease.hearttouch.brotlij.**` 混淆规则删除。
+- 播放器设置页 9 个已失效的弹幕开关移除。
+
+### 10.3 API 迁移：改为「双通道 + 自动回落」 ⚠️ 与 §10 原计划有偏差
+
+原计划把 `VideoInfoApi / SearchApi / RecommendApi` 直接迁到 `x/v2/*` 并重写 Model，再删掉 WBI/Cookie 类。**实际未这么做**，原因：`x/v2/view`、`x/v2/search`、`x/v2/feed` 的返回 JSON 结构与 web 端不同，本机没有真机抓包样本，硬改只会产出「能编译但列表全空」的 APK；`ConfInfoApi.signWBI` 还被 12 个 Api 依赖，删掉会让整个工程无法编译。
+
+改为增量方案：
+- 新增 `BiliAppSign.signExistingUrl()`：给已有 URL 追加 appkey 公共参数 + `access_key` 并重算 sign。
+- 新增 `BiliAppApi.webViaApp()`、`BiliAppFallback.get()`：先以**手机客户端身份**请求（路径与返回结构不变，现有 Model 直接复用），`code != 0` 或抛异常时自动回落原 web 链路。
+- 已接入 8 个 Api、共 21 处请求（Article / Dynamic / Recommend / Reply / Search / Series / UserInfo / VideoInfo）。
+- 实验室设置里新增「手机端 API 通道」开关（`wjbili_app_api`，默认开），真机若被风控可一键整体关闭，无需重新编译。
+- `SplashActivity` 跳过旧 Cookie 刷新链（每次启动 3 次请求），仅当从旧版升级、只有 Cookie 没有 `access_key` 时才走；`CookiesApi.checkCookies()` 保留，web 回落仍需要匿名 buvid3。
+
+**因此 `ConfInfoApi / CookieRefreshApi / CookiesApi / DmImgParamUtil` 保留**。要彻底删除必须先抓包核对 12 个接口的 app 端响应字段，属于真机验证阶段的工作。
+
+### 10.4 小屏 UI 约束 ✅
+
+- 主列表 `BaseActivity` / `RefreshListFragment` / `SearchFragment` 三处 `getLayoutManager()` 强制单列，不再启用横屏三栏（三栏会同时解码 3 倍封面）。
+- `VideoCardHolder`：列表封面 `override(240, 135)`、`contentDescription` = 标题、去掉淡入过渡（稳定加载反馈）、保持 `PREFER_RGB_565` + 不落磁盘缓存。
+- 抽奖页：单列、控件 48 dp（≥ 44 dp 触控区）、正文 14 sp、行高 1.5、结果区用确定文案而非闪烁 spinner。
+
+### 10.5 抽奖入口 ✅
+
+新增 `LotteryActivity` + `activity_lottery.xml` + Manifest 条目 + 菜单「抽奖」项。支持手动输入动态 ID，也支持 `dynamic_id` extra 预填自动查询。只展示开奖时间 / 状态 / 人数 / 奖品 / 我的状态，**不做**自动转发、关注、参与。
+
+### 10.6 未做（明确留白）
+
+- **B 档 gRPC `PlayView` 兜底**：`playurl.proto` 16 KB、零 import，可用 `protoc --java_out=lite` 生成 Java 类；但本轮已把 `protobuf-javalite` 依赖删掉，要做得先加回来，且需修上游两个 bug（帧头长度应为 4 字节大端、`OkHttpClient` 必须单例）。留给真机确认 `fnval=1` 覆盖率后再决定。
+- **`multiDexEnabled` 是否可关**：见 `BUILD.md` 的 release 产物实测数据。
+- **动态详情页内联抽奖卡片**：本轮用独立查询页 + 菜单入口代替，避免在 RecyclerView 里发起带生命周期风险的网络请求。
 
 ## 11. 许可证
 
