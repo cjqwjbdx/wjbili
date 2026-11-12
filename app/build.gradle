@@ -26,8 +26,8 @@ android {
         minSdk 21
         //noinspection ExpiredTargetSdkVersion
         targetSdk 26
-        versionCode 4
-        versionName "0.3.1-wjbili"
+        versionCode 5
+        versionName "0.4.0-wjbili"
 
         if (betaVer) {
             versionName += "-BETA" + betaVer

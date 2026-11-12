@@ -87,7 +87,12 @@
         <activity
             android:name=".activity.LotteryActivity"
             android:exported="false"
-            android:label="抽奖查询"
+            android:label="抽奖动态"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.LotteryDetailActivity"
+            android:exported="false"
+            android:label="抽奖详情"
             android:screenOrientation="locked" />
         <activity
             android:name=".activity.settings.SponsorActivity"

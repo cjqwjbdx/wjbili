@@ -266,3 +266,58 @@ Cookie 刷新链保留在 `legacyStartup()` 后台执行，但异常同样收敛
 - 点视频取流失败时是否显示「网络错误」而不是黑屏/崩溃。
 - HTML 响应片段具体内容，用于判断是 B 站风控还是网络劫持；若是风控，后续可在同一
   `android_hd` 身份下增加备用 host/参数重试，不引入 web 身份。
+
+
+---
+
+## 14. 0.4.0：抽奖动态流（替换查询表单）
+
+### 14.1 需求与判断
+
+用户原话：「抽奖功能不是这样的，是类似动态的那种感觉」。
+确认的方向是**抽奖动态流**：像刷动态一样一屏屏卡片，而不是输入 ID 查文本。
+
+### 14.2 接口事实核查（2026-11-12，PC 侧带真实 android_hd 签名实测）
+
+| 候选接口 | 结果 | 结论 |
+|---|---|---|
+| `lottery_svr/v1/lottery_svr/lottery_notice` 带真实动态 ID | `code=-9999` | 已废弃，不能做主链路 |
+| `x/polymer/web-dynamic/v1/feed/all` 未登录 | `code=-101 账号未登录` | 需 access_key |
+| `x/polymer/web-dynamic/v1/feed/all` 带 access_key | `code=0`，21 条，`has_more=true` | **可用，主数据源** |
+| 同上，带完整 appkey 签名 | `code=0`，21 条 | 签名不破坏接口 |
+| `dynamic_svr/v1/dynamic_svr/dynamic_new` | `code=4100000` | 需登录，已弃用 |
+| `x/web-interface/search/type?search_type=dynamic` | HTTP 412 | 风控，不可用 |
+| `x/polymer/web-dynamic/v1/feed/space` | HTTP 412 | 风控，不可用 |
+| `x/polymer/web-dynamic/v1/feed/topic?topic_id=2976` | `code=0` 20 条，抽奖命中 0 | 非抽奖话题，不可用 |
+| `feed/all?type=lottery` | 与 `all` 返回相同 21 条 | type 参数无效 |
+
+补充：`lottery_notice` 被文档记为「动态抽奖详情」，但对
+`business_id=1`、`1269750649510166532`、`1269743077512183833`
+均返回 `-9999`，不是参数问题。
+
+### 14.3 实现
+
+1. `model/LotteryCard.java`：卡片数据 + JSON 序列化（本地缓存）。
+2. `api/LotteryApi.java` 重写：
+   - `loadPage(offset, pageBudget)` 连续扫多页 `feed/all`，显式补 `access_key`
+     （0.3.1 起 `BiliAppSign` 在 `mid=0` 半损坏登录态下不注入 token，
+     这里单独补上，不影响其他接口）。
+   - `parseCard(item)` 从 `modules.module_author` / `module_dynamic` /
+     `module_stat` / `orig` 提取作者、正文、配图、互动数；
+     识别 `ADDITIONAL_TYPE_LOTTERY` 或抽奖关键词；
+     正则解析奖品、开奖时间、状态。
+   - 本地缓存 `wjbili_lottery_cache`（上限 60）、手动条目 `wjbili_lottery_manual`。
+3. `adapter/LotteryCardAdapter.java` + `res/layout/cell_lottery.xml`：动态风格卡片。
+4. `LotteryActivity` 重写为 RecyclerView + SwipeRefreshLayout：
+   下拉刷新 / 上拉加载 / 三态筛选 / 点进详情 / `+` 加入（读剪贴板预填）/ 长按删除手动条目。
+5. `LotteryDetailActivity` + `activity_lottery_detail.xml`：只读详情 + 打开原动态 + 复制链接。
+6. Manifest label 改「抽奖动态」，新增详情 Activity；版本号 0.4.0。
+
+### 14.4 已知边界
+
+- 关注流抽奖密度低（5 页 101 条 → 2 条），无公开抽奖广场接口，
+  故不做假数据；靠 6 页扫描 + 本地缓存累积 + 手动加入保证「有内容」。
+- 奖品 / 开奖时间来自正文解析，非官方结构化字段，以原动态为准。
+- 未登录时 `feed/all` 返回 `-101`，界面提示登录并保留本地缓存。
+- 真机待验证：`feed/all` 在真机网络环境下是否被风控返回 HTML；
+  若发生，界面会显示明确错误并保留缓存，不会卡死。
