@@ -227,3 +227,42 @@ v2 建议「把 32 个 Api 砍到 8 个」。用户本轮明确改为：
   `x/v2/reply/main` 等）在 2026 年是否仍全部可用；若个别接口返回 -412，可临时打开回落开关定位。
 - 密码 / 短信登录可能触发极验二次验证（小屏无 WebView 极验组件），此时应改用二维码登录。
 - `adb logcat -s wjbili-api` 检查请求路径与身份；`adb shell dumpsys meminfo` 对比 PSS。
+
+
+---
+
+## 13. 0.3.1：启动可靠性与取流容错
+
+### 13.1 故障链
+
+```
+点视频 -> playurl 返回 HTML（风控/劫持）
+       -> NetWorkUtil 重试 3 次后返回 code=-1000 errorJson
+       -> PlayerApi.getVideo 直接 getJSONArray("durl") 抛 JSONException
+       -> 某个协程未捕获异常 -> 全局 CoroutineScope 被取消（无 SupervisorJob）
+       -> 之后从桌面点图标，SplashActivity 的跳转 launch 被静默丢弃
+       -> 永远停在欢迎页；force-stop 重建进程后恢复
+```
+
+### 13.2 修复原则
+
+启动路径**不允许**依赖任何可能失效的全局状态。bilimiao 模式启动阶段没有网络请求，
+`goHome()` 直接在主线程完成；`resolveFirstActivity()` 对 `menu_sort` 中已删除的菜单项
+逐个跳过，并对所有 `Throwable` 兜底到 `RecommendActivity`。非 bilimiao 模式的原版
+Cookie 刷新链保留在 `legacyStartup()` 后台执行，但异常同样收敛。
+
+`CenterThreadPool.run` 现在把业务异常收敛为 `Log.e(TAG, ...)`，并在调度失败时回退裸线程，
+使全局 scope 不会因单个任务失败而失效。
+
+### 13.3 登录态清理
+
+设备从 0.1.0/0.2.0 升级后可能残留 `access_key` 但 `mid=0`。bilimiao 的 `createParams`
+在此时不注入任何令牌；本版对齐该行为，并且未登录时不发送旧 web Cookie。这不删除用户数据，
+重新扫码登录后 `mid` 写入即自动恢复完整登录态。
+
+### 13.4 待真机确认
+
+- 二次启动不再卡欢迎页（脚本已内置回归检查）。
+- 点视频取流失败时是否显示「网络错误」而不是黑屏/崩溃。
+- HTML 响应片段具体内容，用于判断是 B 站风控还是网络劫持；若是风控，后续可在同一
+  `android_hd` 身份下增加备用 host/参数重试，不引入 web 身份。

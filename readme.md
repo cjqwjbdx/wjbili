@@ -100,3 +100,32 @@ Cookie、原版「导入/导出 web Cookie」页面替换为账号密码 / 短�
 - `NetWorkUtil.appHeaders()` 补齐 bilimiao 的全部请求头；`ConfInfoApi.signWBI` 在
   bilimiao 模式下短路；`BiliAppFallback` 去 WBI 路径与参数、默认不再回落 web。
 - `SplashActivity` 在 bilimiao 模式下跳过匿名 Cookie 检查与旧版 Cookie 刷新链。
+
+
+## 0.3.1 热修复：反复启动卡在欢迎页
+
+**现象**：冷启动能进首页，但用一会儿后从桌面再点图标，界面永远停在「欢迎使用 哔哩终端」
+黑屏；进程存活、无 FATAL、无 ANR，`am force-stop` 后重启又恢复正常（真机实测）。
+
+**根因**：`CenterThreadPool` 用 `CoroutineScope(Dispatchers.IO)` 作为全局单例，且没有
+`SupervisorJob`。任何子协程的未捕获异常都会取消整个 scope，之后所有 `launch` 的任务被
+静默丢弃——`SplashActivity` 的首页跳转任务恰好跑在这个 scope 里，于是永远不执行。
+
+**连带问题**：`x/player/playurl` 偶发返回 HTML 风控页时，`NetWorkUtil.getJson` 重试 3 次后
+返回 `code=-1000` 的 errorJson；`PlayerApi.getVideo` 不做 `code`/`data` 校验直接
+`getJSONArray("durl")`，抛 `JSONException`，正是污染协程 scope 的典型来源。
+
+修改：
+
+| 文件 | 处理 |
+|---|---|
+| `SplashActivity` | bilimiao 模式下跳转改走**主线程**，完全不依赖后台调度器；菜单首项解析独立成 `resolveFirstActivity()`，兼容旧 `menu_sort` 里的 `live`/`dynamic` 残留；`startActivity` 全 `Throwable` 兜底到推荐页 |
+| `CenterThreadPool` | 协程体包 `try/catch(Throwable)` 收敛为日志；调度失败时回退裸线程，单个任务失败不再拖垮全局 scope |
+| `BiliAppSign` | `mid=0` 视为未登录，不再注入半损坏的 `access_key`（对齐 `ApiHelper.createParams`） |
+| `NetWorkUtil.appHeaders` | 未登录不带旧版 web Cookie，避免与 `android_hd` 身份混用触发风控；HTML 响应打印前 240 字符便于定位风控页/劫持页 |
+| `BiliAppFallback` | 严格模式下 `-1000/-1001/-1002` 网络错误直接抛明确 `IOException`，不再把 errorJson 交给上层解包 |
+| `PlayerApi.getVideo` | 校验 `code`/`data`/`durl`/清晰度表，缺任一都抛可读的 `IOException`，由 `MsgUtil.err` 显示网络错误提示 |
+
+诊断：`adb logcat -s wjbili-pool` 看后台任务异常；`adb logcat -d | grep HTML` 看风控页片段。
+`install-to-device.bat` 已加入「不杀进程、从桌面二次启动」的回归检查，期望焦点是
+`RecommendActivity`/`MenuActivity` 而不是 `SplashActivity`。

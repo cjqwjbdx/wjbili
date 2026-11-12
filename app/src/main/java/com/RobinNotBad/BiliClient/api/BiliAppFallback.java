@@ -67,13 +67,19 @@ public final class BiliAppFallback {
             throw new IOException("手机端接口返回空响应：" + pathOnly(url));
         }
         if (app.optInt("code", -1) != 0 || app.isNull("data")) {
-            Log.w(TAG, "手机端接口未返回有效数据 code=" + app.optInt("code", -1)
-                    + " msg=" + app.optString("message") + " -> " + pathOnly(url));
+            int code = app.optInt("code", -1);
+            String msg = app.optString("message");
+            Log.w(TAG, "手机端接口未返回有效数据 code=" + code + " msg=" + msg + " -> " + pathOnly(url));
             if (SharedPreferencesUtil.getBoolean(FALLBACK_KEY, false)) {
                 Log.w(TAG, "已开启兼容开关，换回 web 身份重试：" + pathOnly(url));
                 return webHeaders == null ? NetWorkUtil.getJson(url) : NetWorkUtil.getJson(url, webHeaders);
             }
-            // 严格模式：保持手机端身份，把原始错误交给上层显示，绝不静默切换身份。
+            // 严格模式：保持手机端身份，绝不静默切换。NetWorkUtil 的自定义网络错误码
+            // (-1000/-1001/-1002) 直接抛 IOException，避免上层对着 errorJson 取
+            // data/durl 时抛 JSONException，进而污染全局协程调度器。
+            if (code == -1000 || code == -1001 || code == -1002) {
+                throw new IOException("手机端取数失败 code=" + code + " " + msg + " -> " + pathOnly(url));
+            }
         }
         return app;
     }

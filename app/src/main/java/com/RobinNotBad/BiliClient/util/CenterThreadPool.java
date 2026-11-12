@@ -3,6 +3,7 @@ package com.RobinNotBad.BiliClient.util;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.core.util.Consumer;
 import androidx.lifecycle.LiveData;
@@ -34,6 +35,7 @@ import kotlinx.coroutines.Dispatchers;
  */
 public class CenterThreadPool {
 
+    private static final String TAG = "wjbili-pool";
     private static final boolean FORCE_DISABLED = false;
     private static final Handler MAIN_THREAD_HANDLER = new Handler(Looper.getMainLooper());
     private static final CoroutineScope COROUTINE_SCOPE;
@@ -71,26 +73,41 @@ public class CenterThreadPool {
      * @param runnable 要运行的任务
      */
     public static void run(Runnable runnable) {
+        // wjbili 0.3.1：全局 CoroutineScope 没有 SupervisorJob，任何子协程抛出的未捕获
+        // 异常都会取消整个 scope，之后所有后台任务（含启动页跳转）会被静默丢弃。
+        // 这里把业务异常收敛成日志，保证一个任务失败不会拖垮整个调度器。
+        Runnable guarded = () -> {
+            try {
+                runnable.run();
+            } catch (Throwable t) {
+                Log.e(TAG, "background task failed", t);
+            }
+        };
         try {
             //能用协程用协程
             if (COROUTINE_SCOPE != null) {
                 BuildersKt.launch(COROUTINE_SCOPE, EmptyCoroutineContext.INSTANCE, CoroutineStart.DEFAULT, (CoroutineScope scope, Continuation<? super Unit> continuation) -> {
-                    runnable.run();
+                    guarded.run();
                     return Unit.INSTANCE;
                 });
-                //协程不可用时尝试以原生线程池运行
-            } else if (THREAD_POOL != null) {
+                return;
+            }
+            //协程不可用时尝试以原生线程池运行
+            if (THREAD_POOL != null) {
                 ExecutorService service = getThreadPoolInstance();
-                if (service != null) service.submit(runnable);
-                else new Thread(runnable).start();
-            } else {
-                //都不可用再开线程
-                new Thread(runnable).start();
+                if (service != null) {
+                    service.submit(guarded);
+                    return;
+                }
             }
         } catch (Throwable e) {
-            //最后再放手一博
-            //new Thread(runnable).start();
-            e.printStackTrace();
+            Log.e(TAG, "dispatch failed, fallback to raw thread", e);
+        }
+        // 调度器失效时也要让任务跑起来，避免界面永久卡住。
+        try {
+            new Thread(guarded).start();
+        } catch (Throwable t) {
+            Log.e(TAG, "raw thread fallback failed", t);
         }
     }
 

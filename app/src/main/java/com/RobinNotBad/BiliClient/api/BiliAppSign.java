@@ -84,13 +84,15 @@ public final class BiliAppSign {
         }
         TokenStore store = tokenStore;
         if (store != null) {
-            String ak = store.accessKey();
-            if (ak != null && !ak.isEmpty()) {
-                p.put("access_key", ak);
-                String mid = store.mid();
-                if (mid != null && !mid.isEmpty() && !p.containsKey("mid")) {
-                    p.put("mid", mid);
-                }
+            // 对齐 ApiHelper.createParams：未登录不注入 access_key/mid。
+            // 旧版本升级后可能残留 access_key 但 mid=0，这种半损坏登录态会被风控，
+            // 表现为 playurl 等敏感接口返回 HTML 验证页而不是 JSON。
+            String mid = store.mid();
+            boolean loggedIn = mid != null && !mid.isEmpty() && !"0".equals(mid);
+            if (loggedIn) {
+                String ak = store.accessKey();
+                if (ak != null && !ak.isEmpty()) p.put("access_key", ak);
+                if (!p.containsKey("mid")) p.put("mid", mid);
             }
         }
         p.put("sign", sign(p));

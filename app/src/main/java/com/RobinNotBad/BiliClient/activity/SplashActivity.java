@@ -37,6 +37,8 @@ import java.util.TimerTask;
 @SuppressLint("CustomSplashScreen")
 public class SplashActivity extends Activity {
 
+    private static final String TAG = "wjbili-splash";
+
     private TextView splashTextView;
     private int splashFrame;
     private Timer splashTimer;
@@ -67,89 +69,86 @@ public class SplashActivity extends Activity {
             }
         }, 100, 100);
 
-        CenterThreadPool.run(() -> {
+        // wjbili 0.3.1：启动跳转默认走主线程，不再依赖 CenterThreadPool 的全局协程 scope。
+        // 该 scope 没有 SupervisorJob，任何一个后台协程抛未捕获异常都会取消整个 scope；
+        // 之后从桌面再次点图标时，splash 的跳转任务会被静默丢弃，界面永远停在欢迎页黑屏。
+        // bilimiao 模式下启动阶段没有任何网络请求，主线程直达首页完全足够。
+        if (SharedPreferencesUtil.getBoolean("wjbili_app_api", true)) {
+            goHome();
+        } else {
+            // 只有显式关闭 bilimiao 模式时才走原版 Cookie 刷新链（含网络请求，必须放后台）。
+            CenterThreadPool.run(this::legacyStartup);
+        }
+    }
 
-            //FileUtil.clearCache(this);  //先清个缓存（为了防止占用过大）
-            //不需要了，我把大部分图片的硬盘缓存都关闭了，只有表情包保留，这样既可以缩减缓存占用又能在一定程度上减少流量消耗
+    /** 直达首页：菜单首项解析异常一律兜底到推荐页，保证任何情况下都能进应用。 */
+    private void goHome() {
+        String firstActivity = resolveFirstActivity();
+        Class<? extends InstanceActivity> target = RecommendActivity.class;
+        try {
+            Pair<String, Class<? extends InstanceActivity>> pair = MenuActivity.btnNames.get(firstActivity);
+            if (pair != null && pair.second != null) target = pair.second;
+        } catch (Throwable t) {
+            Log.e(TAG, "menu lookup failed", t);
+        }
 
-            if (true) { // wjbili: 移除首次引导 / 公告，直接进首页
+        Intent intent = new Intent(this, target);
+        intent.putExtra("from", firstActivity);
+        final Intent finalIntent = intent;
+
+        interruptSplash();
+        splashTextView.postDelayed(() -> {
+            try {
+                startActivity(finalIntent);
+            } catch (Throwable t) {
+                Log.e(TAG, "startActivity failed, fallback to RecommendActivity", t);
                 try {
-                    // wjbili: 手机端身份只依赖 access_key，跳过旧版 Cookie 刷新链
-                    //（cookieInfo / correspondPath / refreshCsrf 每次启动要打 3 次网络请求）。
-                    // 仅当从旧版本升级、只有 Cookie 而没有 access_key 时才保留兼容路径。
-                    boolean bilimiaoMode = SharedPreferencesUtil.getBoolean("wjbili_app_api", true);
-                    if (!bilimiaoMode
-                            && SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "").isEmpty()
-                            && SharedPreferencesUtil.getLong("mid", 0) != 0) {
-                        checkCookieRefresh();
-                    }
-
-                    // bilimiao 未登录时不主动请求匿名 web Cookie，只发 buvid 头；
-                    // 只有显式关闭 bilimiao 模式时才保留原版 checkCookies()。
-                    if (!bilimiaoMode) {
-                        CookiesApi.checkCookies();
-                    }
-
-                    String firstActivity = null;
-                    String sortConf = SharedPreferencesUtil.getString(SharedPreferencesUtil.MENU_SORT, "");
-                    if (!TextUtils.isEmpty(sortConf)) {
-                        String[] splitName = sortConf.split(";");
-                        for (String name : splitName) {
-                            if (!MenuActivity.btnNames.containsKey(name)) {
-                                for (Map.Entry<String, Pair<String, Class<? extends InstanceActivity>>> entry : MenuActivity.btnNames.entrySet()) {
-                                    firstActivity = entry.getKey();
-                                    break;
-                                }
-                            } else {
-                                firstActivity = name;
-                            }
-                            break;
-                        }
-                    } else {
-                        for (Map.Entry<String, Pair<String, Class<? extends InstanceActivity>>> entry : MenuActivity.btnNames.entrySet()) {
-                            firstActivity = entry.getKey();
-                            break;
-                        }
-                    }
-
-                    Class<? extends InstanceActivity> activityClass = Objects.requireNonNull(MenuActivity.btnNames.get(firstActivity)).second;
-
-                    Intent intent = new Intent();
-                    intent.setClass(SplashActivity.this, (activityClass != null ? activityClass : RecommendActivity.class));
-                    intent.putExtra("from", firstActivity);
-
-                    interruptSplash();
-
-                    splashTextView.postDelayed(() -> {
-                        startActivity(intent);
-                        finish();
-                    }, 100);
-
-                } catch (IOException e) {
-                    runOnUiThread(() -> {
-                        MsgUtil.err(e);
-                        interruptSplash();
-                        splashTextView.setText("网络错误");
-                        if (true) {
-                            splashTextView.postDelayed(() -> {
-                                Intent intent = new Intent();
-                                intent.setClass(SplashActivity.this, LocalListActivity.class);
-                                startActivity(intent);
-                                finish();
-                            }, 300);
-                        }
-                    });
-                } catch (JSONException e) {
-                    runOnUiThread(() -> MsgUtil.err(e));
-                    Intent intent = new Intent();
-                    intent.setClass(SplashActivity.this, LocalListActivity.class);
-                    startActivity(intent);
-                    interruptSplash();
-                    finish();
+                    startActivity(new Intent(SplashActivity.this, RecommendActivity.class));
+                } catch (Throwable ignored) {
                 }
             }
+            finish();
+        }, 100);
+    }
 
-        });
+    /** 兼容旧版遗留的菜单排序（可能含已删除的 live / dynamic 等项），只取有效首项。 */
+    private String resolveFirstActivity() {
+        try {
+            String sortConf = SharedPreferencesUtil.getString(SharedPreferencesUtil.MENU_SORT, "");
+            if (!TextUtils.isEmpty(sortConf)) {
+                for (String name : sortConf.split(";")) {
+                    if (MenuActivity.btnNames.containsKey(name)) return name;
+                }
+            }
+            for (String key : MenuActivity.btnNames.keySet()) return key;
+        } catch (Throwable t) {
+            Log.e(TAG, "resolveFirstActivity failed", t);
+        }
+        return "recommend";
+    }
+
+    private void legacyStartup() {
+        try {
+            if (SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "").isEmpty()
+                    && SharedPreferencesUtil.getLong("mid", 0) != 0) {
+                checkCookieRefresh();
+            }
+            CookiesApi.checkCookies();
+            goHome();
+        } catch (IOException e) {
+            runOnUiThread(() -> {
+                MsgUtil.err(e);
+                interruptSplash();
+                splashTextView.setText("网络错误");
+                splashTextView.postDelayed(() -> {
+                    startActivity(new Intent(SplashActivity.this, LocalListActivity.class));
+                    finish();
+                }, 300);
+            });
+        } catch (JSONException e) {
+            runOnUiThread(() -> MsgUtil.err(e));
+            goHome();
+        }
     }
 
     private void checkCookieRefresh() throws IOException {

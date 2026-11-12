@@ -143,6 +143,8 @@ public class NetWorkUtil {
                     // 检查是否是HTML页面
                     if (responseText.trim().startsWith("<!DOCTYPE") || responseText.trim().startsWith("<html")) {
                         Logu.e("收到HTML页面而不是JSON数据，重试 " + (retryCount + 1) + "/" + maxRetries + ": " + url);
+                        // wjbili 0.3.1：打印响应片段，区分 B 站风控页 / 运营商劫持 / 网关错误页。
+                        Logu.e("HTML片段: " + responseText.substring(0, Math.min(240, responseText.length())));
                         retryCount++;
                         if (retryCount < maxRetries) {
                             Thread.sleep(1000); // 等待1秒后重试
@@ -497,11 +499,13 @@ public class NetWorkUtil {
         if (mid != 0) {
             h.add("x-bili-mid");
             h.add(String.valueOf(mid));
-        }
-        String cookie = BiliAuth.cookie();
-        if (!cookie.isEmpty()) {
-            h.add("Cookie");
-            h.add(cookie);
+            // wjbili 0.3.1：未登录时不要带旧版 web Cookie（SESSDATA 等残留），
+            // 它与 android_hd appkey 身份混用会触发 B 站风控返回 HTML 页面。
+            String cookie = BiliAuth.cookie();
+            if (!cookie.isEmpty()) {
+                h.add("Cookie");
+                h.add(cookie);
+            }
         }
         return h;
     }

@@ -222,8 +222,16 @@ public class PlayerApi {
         url = ConfInfoApi.signWBI(url);
 
         JSONObject body = BiliAppFallback.get(url, NetWorkUtil.webHeaders);
-        JSONObject data = body.getJSONObject("data");
-        JSONArray durl = data.getJSONArray("durl");
+        int code = body.optInt("code", -1);
+        if (code != 0) {
+            throw new IOException("取流失败 code=" + code + " " + body.optString("message"));
+        }
+        JSONObject data = body.optJSONObject("data");
+        if (data == null) throw new IOException("取流失败：响应缺少 data");
+        JSONArray durl = data.optJSONArray("durl");
+        if (durl == null || durl.length() == 0) {
+            throw new IOException("取流失败：该稿件没有 MP4 直链（可能仅提供 DASH）");
+        }
         JSONObject video_url = durl.getJSONObject(0);
         playerData.videoUrl = video_url.getString("url");
         playerData.cidHistory = data.optLong("last_play_cid", 0);
@@ -235,18 +243,24 @@ public class PlayerApi {
         }
         Logu.d("history", playerData.progress + "," + playerData.cidHistory);
 
-        JSONArray accept_description = data.getJSONArray("accept_description");
-        JSONArray accept_quality = data.getJSONArray("accept_quality");
-        String[] qnStrList = new String[accept_description.length()];
-        int[] qnValueList = new int[accept_description.length()];
-        for (int i = 0; i < qnStrList.length; i++) {
-            qnStrList[i] = accept_description.optString(i);
-            qnValueList[i] = accept_quality.optInt(i);
+        // 部分稿件 / 风控响应不返回清晰度表，用默认单档兜底，避免 JSONException。
+        JSONArray accept_description = data.optJSONArray("accept_description");
+        JSONArray accept_quality = data.optJSONArray("accept_quality");
+        if (accept_description == null || accept_quality == null) {
+            playerData.qnStrList = new String[]{"默认"};
+            playerData.qnValueList = new int[]{playerData.qn};
+        } else {
+            String[] qnStrList = new String[accept_description.length()];
+            int[] qnValueList = new int[accept_description.length()];
+            for (int i = 0; i < qnStrList.length; i++) {
+                qnStrList[i] = accept_description.optString(i);
+                qnValueList[i] = accept_quality.optInt(i);
+            }
+            Logu.d("qn_str", Arrays.toString(qnStrList));
+            Logu.d("qn_val", Arrays.toString(qnValueList));
+            playerData.qnStrList = qnStrList;
+            playerData.qnValueList = qnValueList;
         }
-        Logu.d("qn_str", Arrays.toString(qnStrList));
-        Logu.d("qn_val", Arrays.toString(qnValueList));
-        playerData.qnStrList = qnStrList;
-        playerData.qnValueList = qnValueList;
 
     }
 
