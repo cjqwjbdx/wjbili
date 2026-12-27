@@ -2,14 +2,14 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="false">
         <shape>
-            <corners android:radius="@dimen/card_round" />
-            <solid android:color="#FEF05D8E" />
+            <corners android:radius="10dp" />
+            <solid android:color="@color/pink_deep" />
         </shape>
     </item>
     <item android:state_checked="true">
         <shape>
-            <corners android:radius="@dimen/card_round" />
-            <solid android:color="#DD262626" />
+            <corners android:radius="10dp" />
+            <solid android:color="@color/surface_high" />
         </shape>
     </item>
 </selector>

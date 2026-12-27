@@ -15,26 +15,30 @@
         <TextView
             android:id="@+id/pageName"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/topbar_height"
             android:layout_alignParentStart="true"
             android:layout_alignParentLeft="true"
-            android:layout_marginVertical="3dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_toStartOf="@id/timeText"
             android:layout_toLeftOf="@id/timeText"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
             android:lines="1"
             android:text="账号登录"
-            android:textStyle="bold"
+            style="@style/TextAppearance.Bili.PageTitle"
             app:drawableStartCompat="@drawable/arrow_back" />
 
         <com.RobinNotBad.BiliClient.ui.widget.TextClock
             android:id="@+id/timeText"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:layout_marginVertical="3dp"
+            android:layout_height="@dimen/topbar_height"
+            android:layout_alignParentEnd="true"
             android:layout_alignParentRight="true"
-            android:layout_alignParentEnd="true" />
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="10dp"
+            android:gravity="center_vertical"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
     </RelativeLayout>
 
     <com.RobinNotBad.BiliClient.ui.widget.RotaryScrollView
@@ -48,88 +52,190 @@
             android:layout_marginHorizontal="@dimen/activity_padding_horizontal"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="16dp">
+
+            <!-- 页头：一句价值说明 + 隐私承诺 -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:layout_marginHorizontal="@dimen/space_1"
+                android:text="登录哔哩终端"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="与 bilimiao 相同的 android_hd 登录方式。密码与验证码仅用于 B 站 passport 接口，不会保存在本机。"
-                android:textSize="12sp"
+                android:layout_marginHorizontal="@dimen/space_1"
+                android:layout_marginTop="@dimen/space_1"
+                android:lineSpacingMultiplier="1.4"
+                android:text="与 bilimiao 相同的 android_hd 登录方式。账号密码仅用于本次 B 站登录，不会保存在本机。"
+                style="@style/TextAppearance.Bili.Caption"
                 tools:ignore="HardcodedText" />
 
+            <!-- 方式切换：整行 48dp，粉色文字表达「改用另一种方式」 -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/switchMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="@dimen/space_3">
 
                 <TextView
                     android:id="@+id/switchModeText"
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:gravity="center"
-                    android:text="切换到短信登录"
-                    android:textSize="13sp"
+                    android:text="使用短信验证码登录"
+                    android:textColor="@color/pink"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
                     tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 账号 / 手机号 -->
+            <TextView
+                android:id="@+id/accountLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="@dimen/space_4"
+                android:layout_marginBottom="6dp"
+                android:labelFor="@id/accountInput"
+                android:text="账号"
+                style="@style/TextAppearance.Bili.FieldLabel"
+                tools:ignore="HardcodedText" />
+
             <EditText
                 android:id="@+id/accountInput"
+                style="@style/FieldStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/background_edittext"
-                android:hint="账号 / 手机号"
-                android:importantForAutofill="no"
+                android:hint="B 站账号 / 手机号"
+                android:imeOptions="actionNext"
                 android:inputType="text"
-                android:minHeight="40dp"
-                android:padding="8dp"
-                android:textSize="13sp"
+                android:autofillHints="username"
                 tools:ignore="HardcodedText" />
 
-            <EditText
-                android:id="@+id/secretInput"
+            <TextView
+                android:id="@+id/accountError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/background_edittext"
-                android:hint="密码"
-                android:importantForAutofill="no"
-                android:inputType="textPassword"
-                android:minHeight="40dp"
-                android:padding="8dp"
-                android:textSize="13sp"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="@dimen/space_1"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone"
+                style="@style/TextAppearance.Bili.FieldError"
+                tools:text="请输入账号" />
+
+            <!-- 密码 / 验证码 -->
+            <TextView
+                android:id="@+id/secretLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="@dimen/space_3"
+                android:layout_marginBottom="6dp"
+                android:labelFor="@id/secretInput"
+                android:text="密码"
+                style="@style/TextAppearance.Bili.FieldLabel"
                 tools:ignore="HardcodedText" />
 
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <EditText
+                    android:id="@+id/secretInput"
+                    style="@style/FieldStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="请输入密码"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword"
+                    android:paddingEnd="52dp"
+                    android:autofillHints="password"
+                    tools:ignore="HardcodedText" />
+
+                <ImageButton
+                    android:id="@+id/toggleSecret"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="显示密码"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/icon_eye" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/secretError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="@dimen/space_1"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone"
+                style="@style/TextAppearance.Bili.FieldError"
+                tools:text="请输入密码" />
+
+            <!-- 短信验证码发送（仅短信模式显示） -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/sendCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/space_3"
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/sendCodeText"
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:gravity="center"
-                    android:text="发送验证码"
-                    android:textSize="13sp"
+                    android:text="获取验证码"
+                    android:textColor="@color/pink"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
                     tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 表单级错误（登录接口返回 / 网络错误），紧贴提交按钮上方 -->
+            <TextView
+                android:id="@+id/formError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_marginTop="@dimen/space_3"
+                android:accessibilityLiveRegion="assertive"
+                android:visibility="gone"
+                style="@style/TextAppearance.Bili.FieldError"
+                tools:text="账号或密码错误" />
+
+            <!-- 主按钮：深粉底 + 白字（对比度≈4.95:1）、48dp -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/confirm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="@dimen/space_3"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/pink_deep"
+                app:rippleColor="#40FFFFFF"
+                app:strokeWidth="0dp">
 
                 <TextView
+                    android:id="@+id/confirmText"
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/button_height"
                     android:gravity="center"
                     android:text="登录"
-                    android:textSize="13sp"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
                     tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
 
@@ -137,16 +243,28 @@
                 android:id="@+id/refuse"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="@dimen/space_2">
 
                 <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:gravity="center"
                     android:text="返回扫码登录"
-                    android:textSize="13sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp"
                     tools:ignore="HardcodedText" />
             </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_marginTop="@dimen/space_3"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.4"
+                android:text="登录即代表同意哔哩哔哩用户协议与隐私政策。\n密码不会保存到本机，退出登录后需重新输入。"
+                style="@style/TextAppearance.Bili.Caption"
+                tools:ignore="HardcodedText" />
         </LinearLayout>
     </com.RobinNotBad.BiliClient.ui.widget.RotaryScrollView>
 </RelativeLayout>

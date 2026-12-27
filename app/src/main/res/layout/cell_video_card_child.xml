@@ -63,7 +63,7 @@
             app:layout_constraintBottom_toBottomOf="@+id/text_upname"
             app:layout_constraintStart_toEndOf="@+id/text_viewcount"
             app:layout_constraintTop_toTopOf="@+id/text_upname"
-            android:src="@drawable/icon_person" />
+            android:src="@drawable/icon_person" android:importantForAccessibility="no" />
 
         <TextView
             android:id="@+id/text_viewcount"

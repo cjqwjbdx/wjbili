@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- 最轻量版（0.6.e）：不打包 ijk 内置播放器，改用自带轻量播放器 LitePlayerActivity（系统 MediaPlayer，无原生库） -->
+    <application>
+        <activity android:name=".activity.player.PlayerActivity" tools:node="remove" />
+        <activity android:name=".activity.video.JumpToPlayerActivity" tools:node="remove" />
+        <!-- SettingTerminalPlayerActivity 保留：按 BuildConfig.BUILTIN_PLAYER 显示轻量播放器设置 -->
+        <activity
+            android:name=".activity.player.LitePlayerActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:label="轻量播放器"
+            android:theme="@style/Theme.NoSwipe" />
+    </application>
+</manifest>

@@ -144,7 +144,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="6dp"
             android:gravity="center_vertical"
-            android:textColor="#FB7299"
+            android:textColor="@color/pink"
             android:text="直播中：xxxx"
             android:textAlignment="textStart"
             android:textSize="13sp"
@@ -237,7 +237,7 @@
         android:src="@mipmap/icon_verified"
         app:layout_constraintBottom_toBottomOf="@id/userOfficial"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/userOfficial" />
+        app:layout_constraintTop_toTopOf="@+id/userOfficial" android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/userOfficial"
@@ -260,7 +260,7 @@
         android:src="@drawable/icon_uid"
         app:layout_constraintBottom_toBottomOf="@id/uidText"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/uidText" />
+        app:layout_constraintTop_toTopOf="@+id/uidText" android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/uidText"
@@ -277,7 +277,7 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/followBtn"
         android:layout_width="0dp"
-        android:layout_height="38dp"
+        android:layout_height="@dimen/touch_min"
         android:layout_marginTop="4dp"
         android:insetTop="0dp"
         app:strokeWidth="0dp"
@@ -292,7 +292,7 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/msgBtn"
         android:layout_width="0dp"
-        android:layout_height="38dp"
+        android:layout_height="@dimen/touch_min"
         android:layout_marginStart="2dp"
         app:strokeWidth="0dp"
         android:insetTop="0dp"
@@ -306,7 +306,7 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/contractBtn"
         android:layout_width="0dp"
-        android:layout_height="38dp"
+        android:layout_height="@dimen/touch_min"
         android:layout_marginTop="4dp"
         app:strokeWidth="0dp"
         android:insetTop="0dp"

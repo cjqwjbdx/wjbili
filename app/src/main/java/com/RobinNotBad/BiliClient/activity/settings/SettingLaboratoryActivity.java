@@ -38,6 +38,14 @@ public class SettingLaboratoryActivity extends RefreshListActivity {
                 add(new SettingSection("switch", "私信未读标记", SharedPreferencesUtil.PRIVATE_MSG_UNREAD_BADGE_ENABLE,
                         getString(R.string.desc_private_msg_unread_badge_enable), "false"));
 
+                add(new SettingSection("title", "自动抽奖", "", "", ""));
+                add(new SettingSection("switch", "自动抽奖（无界面）", "wjbili_auto_lottery",
+                        "启动后后台扫描关注流里的抽奖动态，按正文要求自动完成关注 / 点赞 / 转发 / 评论。"
+                                + "仅登录后生效：2 小时最多扫一次、每天最多参与 20 条、同一条动态只参与一次；"
+                                + "正文没有明确动作要求的只跳过。", "true"));
+                add(new SettingSection("input_string", "自动评论内容", "wjbili_auto_lottery_comment",
+                        "抽奖正文要求评论时自动发送的文字", "参与抽奖"));
+
                 add(new SettingSection("title", "下载", "", "", ""));
                 add(new SettingSection("switch", "使用旧版下载器", "dev_download_old",
                         getString(R.string.setting_lab_download_old), "false"));

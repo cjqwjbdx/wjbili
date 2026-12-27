@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 窗口底：自下而上从深蓝灰过渡到近黑，给纯深色界面一点层次 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#171C28"
+        android:centerColor="#11141C"
+        android:endColor="#0C0E13"
+        android:type="linear" />
+</shape>

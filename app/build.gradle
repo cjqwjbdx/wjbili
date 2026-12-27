@@ -4,18 +4,37 @@ plugins {
 
 int betaVer = 0 //如果为0则是正式版
 
+// wjbili 0.6.0：复杂版同名类覆盖列表（src/complex/java 下所有 .java 相对路径）
+def complexOverridePaths = fileTree('src/complex/java') { include '**/*.java' }.files.collect { f ->
+    file('src/complex/java').toPath().relativize(f.toPath()).toString().replace('\\', '/')
+}
+
 android {
 
     namespace 'com.RobinNotBad.BiliClient'
     //noinspection GradleDependency
     compileSdk 33
 
+    // wjbili 0.6.0：src/complex/java 里出现的类会顶替 src/main/java 中的同名文件，
+    // 因此主源码不在 main 里统一挂载，而是由各 flavor 显式并入：simple 直接用 src/main/java；
+    // complex 用 prepareComplexJava 合并出的源码树（排除被复杂版覆盖的同名文件）。
+
     sourceSets {
-        main{
-            jniLibs.srcDirs = ['libs']
-            java {
-                exclude '**/GeetestUtil.java'
-            }
+        main {
+            jniLibs.srcDirs = []
+            java.srcDirs = []
+        }
+        simple {
+            java.srcDirs = ['src/main/java', 'src/simple/java']
+            java.exclude '**/GeetestUtil.java'
+            manifest.srcFile 'src/simple/AndroidManifest.xml'
+            jniLibs.srcDirs = []
+        }
+        complex {
+            java.srcDirs = [layout.buildDirectory.dir('generated/complexJava').get().asFile]
+            res.srcDirs = ['src/complex/res']
+            manifest.srcFile 'src/complex/AndroidManifest.xml'
+            jniLibs.srcDirs = ['libs', 'src/complex/jniLibs']
         }
     }
 
@@ -26,15 +45,14 @@ android {
         minSdk 21
         //noinspection ExpiredTargetSdkVersion
         targetSdk 26
-        versionCode 5
-        versionName "0.4.0-wjbili"
+        versionCode 11
+        versionName "0.6.0-wjbili"
 
         if (betaVer) {
             versionName += "-BETA" + betaVer
         }
 
-        // 保留多 dex：用户要求保留除直播/弹幕外全部功能，debug 不 minify 时方法数会超 65K。
-        // minSdk 21 下由 ART 原生加载，无需 androidx.multidex 支持库。
+        // 保留多 dex：debug 不 minify 时方法数会超 65K，minSdk 21 下由 ART 原生加载。
         multiDexEnabled true
 
         ndk {
@@ -43,6 +61,30 @@ android {
         }
 
         resConfigs 'zh'
+    }
+
+    // wjbili 0.6.0：同一份主工程拆成两个版本
+    //   simple  —— 简单版：0.5.0 的全部功能 + 自动抽奖 + 账号密码登录（不打包直播/弹幕/动态/追番等模块）
+    //   complex —— 复杂版：在简单版基础上恢复直播、弹幕、动态、追番、创作中心、大会员、公告、教程、更新检查
+    // 复杂版加 applicationIdSuffix，可与简单版并存安装（FileProvider authority 走 ${applicationId}）。
+    flavorDimensions "edition"
+    productFlavors {
+        simple {
+            dimension "edition"
+            versionCode 15
+            versionName "0.6.e"
+            resValue "string", "app_name", "哔哩终端"
+            // 最轻量版：不打包内置 ijkplayer（Java 仅参与编译，native 库不进包）；自带轻量播放器基于系统 MediaPlayer
+            buildConfigField "boolean", "BUILTIN_PLAYER", "false"
+        }
+        complex {
+            dimension "edition"
+            applicationIdSuffix ".complex"
+            versionCode 15
+            versionName "0.6.f"
+            resValue "string", "app_name", "哔哩终端·全功能"
+            buildConfigField "boolean", "BUILTIN_PLAYER", "true"
+        }
     }
 
     // wjbili: 自用包直接用 AGP 自带的 debug keystore 签名，
@@ -60,6 +102,7 @@ android {
         }
         debug {
             buildConfigField "boolean", "BETA", String.valueOf(betaVer > 0)
+            buildConfigField "boolean", "LOG_DEBUG", "true"
             signingConfig signingConfigs.debug
         }
     }
@@ -71,9 +114,29 @@ android {
 
     packagingOptions {
         exclude 'META-INF/androidx.cardview_cardview.version'
+        exclude 'META-INF/*.version'
+        exclude 'META-INF/CHANGES'
+        exclude 'META-INF/README'
+        exclude 'DebugProbesKt.bin'
     }
     buildFeatures {
         viewBinding false
+    }
+}
+
+// wjbili 0.6.0：生成复杂版合并源码树（main 去掉被覆盖的同名文件 + complex 覆盖类）
+def complexMainJavaTree = fileTree('src/main/java') {
+    exclude '**/GeetestUtil.java'
+    exclude complexOverridePaths
+}
+def prepareComplexJava = tasks.register('prepareComplexJava', Sync) {
+    into layout.buildDirectory.dir('generated/complexJava')
+    from(complexMainJavaTree)
+    from('src/complex/java')
+}
+tasks.configureEach { t ->
+    if (t.name.toLowerCase().contains('complex') && (t.name.contains('JavaWithJavac') || t.name.startsWith('lint'))) {
+        t.dependsOn(prepareComplexJava)
     }
 }
 
@@ -95,19 +158,13 @@ dependencies {
     //noinspection GradleCompatible
     implementation 'com.github.chrisbanes:PhotoView:2.3.0'
     implementation 'org.greenrobot:eventbus:3.2.0'
-    // Geetest（目前没用到）
-    //implementation 'com.geetest.sensebot:sensebot:4.4.2.1'
-    //danmaku
-    //implementation 'com.github.ctiao:DanmakuFlameMaster:0.9.25'
-    //implementation 'com.github.ctiao:ndkbitmap-armv7a:0.9.21'
-    //implementation 'com.github.ctiao:ndkbitmap-x86:0.9.21'
-    //ijk
-    // 内置播放器（外置播放失败时的回落链路），保留
-    implementation project(path: ':ijkplayer-java')
+    //ijk：只有复杂版（0.6.f）打包内置播放器；最轻量版（0.6.e）仅 compileOnly（PlayerActivity 经 R8 裁掉，native 库不进包）
+    complexImplementation project(path: ':ijkplayer-java')
+    simpleCompileOnly project(path: ':ijkplayer-java')
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    // wjbili 第二轮已移除：
-    //   :DanmakuFlameMaster（弹幕渲染库，含 ndkbitmap native .so）
-    //   :brotlij（直播弹幕 WebSocket 压缩，native .so）
-    //   com.google.protobuf:protobuf-javalite（手写 ProtobufParser 已删，全工程零引用）
-    // 第一轮已移除：androidx.asynclayoutinflater / androidx.multidex / org.brotli:dec / brotli4j
+
+    // 以下三项只在复杂版打包（弹幕渲染 / 直播弹幕 brotli 解压 / 弹幕 protobuf 解析）
+    complexImplementation project(path: ':DanmakuFlameMaster')
+    complexImplementation project(path: ':brotlij')
+    complexImplementation 'com.google.protobuf:protobuf-javalite:3.21.12'
 }

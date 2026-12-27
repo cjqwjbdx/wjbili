@@ -203,9 +203,22 @@ public final class BiliAppApi {
 
     /**
      * 用户名/邮箱/手机号 + 密码登录，对齐 AuthApi.oauth2Login()。
-     * 返回原始 JSON：data.token_info 存在即登录成功；data.url 含 tmp_token 表示需要二次验证。
+     * 返回原始 JSON：data.token_info 存在即登录成功；data.url 含 tmp_token 表示需要二次验证；
+     * {@code code=-105} 表示需要极验人机验证，data.url 带有 gee_gt / gee_challenge / recaptcha_token。
      */
     public static JSONObject passwordLogin(String username, String password) throws Exception {
+        return passwordLogin(username, password, null);
+    }
+
+    /**
+     * 带极验验证码的密码登录，对齐 AuthApi.oauth2Login(username, passport, key, rhash, geeChallenge,
+     * geeSeccode, geeValidate, recaptchaToken)。
+     *
+     * @param captcha 为 null 时走无验证码登录；否则取 gee_gt / gee_challenge / gee_validate / gee_seccode /
+     *                recaptcha_token（由 {@link com.RobinNotBad.BiliClient.activity.settings.login.GeetestActivity}
+     *                回调得到）
+     */
+    public static JSONObject passwordLogin(String username, String password, JSONObject captcha) throws Exception {
         JSONObject keyRoot = webKey();
         requireCodeZero(keyRoot, "passport-login/web/key");
         JSONObject keyData = keyRoot.optJSONObject("data");
@@ -220,6 +233,14 @@ public final class BiliAppApi {
         form.put("local_id", BiliAuth.buvid());
         form.put("username", username);
         form.put("password", encrypted);
+        if (captcha != null) {
+            // 对齐 bilimiao2 AuthApi.kt oauth2Login(带验证码)：gee_type=10 + 四项验证参数
+            form.put("gee_type", "10");
+            form.put("gee_challenge", captcha.optString("gee_challenge", ""));
+            form.put("gee_seccode", captcha.optString("gee_seccode", ""));
+            form.put("gee_validate", captcha.optString("gee_validate", ""));
+            form.put("recaptcha_token", captcha.optString("recaptcha_token", ""));
+        }
         return postJson(PASSPORT_LOGIN_BASE + "oauth2/login", BiliAppSign.form(form));
     }
 

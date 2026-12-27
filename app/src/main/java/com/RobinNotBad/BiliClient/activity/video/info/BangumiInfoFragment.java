@@ -19,13 +19,16 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.ImageViewerActivity;
 import com.RobinNotBad.BiliClient.activity.settings.SettingPlayerChooseActivity;
 import com.RobinNotBad.BiliClient.activity.video.JumpToPlayerActivity;
 import com.RobinNotBad.BiliClient.adapter.video.MediaEpisodeAdapter;
 import com.RobinNotBad.BiliClient.api.BangumiApi;
+import com.RobinNotBad.BiliClient.api.PlayerApi;
 import com.RobinNotBad.BiliClient.model.Bangumi;
+import com.RobinNotBad.BiliClient.model.PlayerData;
 import com.RobinNotBad.BiliClient.ui.widget.recycler.CustomLinearManager;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.GlideUtil;
@@ -251,9 +254,15 @@ public class BangumiInfoFragment extends Fragment {
         playButton.setOnClickListener(v -> {
             Bangumi.Episode episode = bangumi.sectionList.get(selectedSection).episodeList.get(selectedEpisode);
             Glide.get(requireContext()).clearMemory();
-            Intent intent = new Intent(v.getContext(), JumpToPlayerActivity.class);
-            intent.putExtra("data", episode.toPlayerData());
-            startActivity(intent);
+            PlayerData playerData = episode.toPlayerData();
+            if (BuildConfig.BUILTIN_PLAYER) {
+                Intent intent = new Intent(v.getContext(), JumpToPlayerActivity.class);
+                intent.putExtra("data", playerData);
+                startActivity(intent);
+            } else {
+                // 最轻量版：后台取 MP4 直链后交给自带轻量播放器（设置里选了外置播放器时仍走外置）
+                PlayerApi.startGettingUrl(playerData);
+            }
         });
         playButton.setOnLongClickListener(v -> {
             Intent intent = new Intent(v.getContext(), SettingPlayerChooseActivity.class);

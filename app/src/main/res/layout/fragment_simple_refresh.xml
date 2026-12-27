@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -15,12 +16,14 @@
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
+    <!-- 空状态：图标 + 一句解释 + 下一步动作（下拉刷新），13sp 灰蓝对比度不足改为 14sp text_secondary -->
     <TextView
         android:id="@+id/emptyTip"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:text="啥都木有~"
-        android:textAlignment="center"
-        android:visibility="gone" />
+        android:accessibilityLiveRegion="polite"
+        android:text="啥都木有~\n下拉可以刷新，或稍后再来看看"
+        android:visibility="gone"
+        app:drawableTopCompat="@drawable/icon_empty_message"
+        style="@style/TextAppearance.Bili.Empty" />
 </FrameLayout>

@@ -3,6 +3,7 @@ package com.RobinNotBad.BiliClient.activity.settings;
 import android.os.Build;
 import android.os.Bundle;
 
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.RefreshListActivity;
 import com.RobinNotBad.BiliClient.adapter.SettingsAdapter;
@@ -16,11 +17,23 @@ public class SettingTerminalPlayerActivity extends RefreshListActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setPageName("内置播放器设置");
+        final boolean lite = !BuildConfig.BUILTIN_PLAYER;
+        setPageName(lite ? "轻量播放器设置" : "内置播放器设置");
 
         final List<SettingSection> sectionList = new ArrayList<>() {
             {
-                add(new SettingSection("switch", "长按倍速", "player_longclick", "", "true"));
+                if (lite) {
+                    // 最轻量版：只保留自带轻量播放器实际读取的 5 项设置
+                    add(new SettingSection("switch", "洗脑循环", "player_loop", "", "false"));
+                    add(new SettingSection("switch", "熄屏继续播放", "player_background",
+                            "仅音频模式下有效", "false"));
+                    add(new SettingSection("switch", "默认横屏", "player_autolandscape", "", "false"));
+                    add(new SettingSection("switch", "从历史位置播放", "player_from_last",
+                            getString(R.string.desc_fromlast), "true"));
+                    add(new SettingSection("switch", "听视频模式", "player_audio_only",
+                            getString(R.string.desc_audio_only), "false"));
+                } else {
+                    add(new SettingSection("switch", "长按倍速", "player_longclick", "", "true"));
                 add(new SettingSection("switch", "洗脑循环", "player_loop", "", "false"));
                 add(new SettingSection("switch", "熄屏继续播放", "player_background", "", "false"));
                 add(new SettingSection("switch", "默认横屏", "player_autolandscape", "", "false"));
@@ -76,7 +89,8 @@ public class SettingTerminalPlayerActivity extends RefreshListActivity {
                 add(new SettingSection("switch", "显示清晰度按钮", "player_ui_showQualityBtn",
                         "", "true"));
                 add(new SettingSection("switch", "显示分P按钮", "player_ui_showPageBtn",
-                        "", "true"));
+                            "", "true"));
+                }
             }
         };
 

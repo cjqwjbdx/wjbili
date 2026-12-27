@@ -123,7 +123,7 @@ public class DataMigrationActivity extends InstanceActivity {
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("application/json");
             Uri fileUri = FileProvider.getUriForFile(this, 
-                "com.RobinNotBad.BiliClient.FileProvider", exportFile);
+                getPackageName() + ".FileProvider", exportFile);
             shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(shareIntent, "导出搜索记录"));
@@ -194,7 +194,7 @@ public class DataMigrationActivity extends InstanceActivity {
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("application/json");
             Uri fileUri = FileProvider.getUriForFile(this, 
-                "com.RobinNotBad.BiliClient.FileProvider", exportFile);
+                getPackageName() + ".FileProvider", exportFile);
             shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(shareIntent, "导出设置"));

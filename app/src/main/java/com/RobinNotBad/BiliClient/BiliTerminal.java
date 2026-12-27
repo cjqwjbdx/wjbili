@@ -15,7 +15,9 @@ import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.api.BiliAppSign;
 import com.RobinNotBad.BiliClient.activity.user.info.UserInfoActivity;
 import com.RobinNotBad.BiliClient.api.MessageApi;
+import com.RobinNotBad.BiliClient.util.AutoLotteryManager;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
+import com.RobinNotBad.BiliClient.util.FlavorExtras;
 import com.RobinNotBad.BiliClient.util.Logu;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
 import com.RobinNotBad.BiliClient.util.TerminalContext;
@@ -75,6 +77,12 @@ public class BiliTerminal extends Application {
                     }
                 });
             }
+
+        // wjbili 0.6.0：复杂版专属启动检查（动态未读 / 检查更新）；简单版为空实现
+            FlavorExtras.onAppInit(context);
+
+            // wjbili 0.6.0：自动抽奖引擎（取代界面端抽奖；自带登录判断 / 开关 / 节流 / 去重）
+            AutoLotteryManager.triggerIfNeeded();
 
         }
     }

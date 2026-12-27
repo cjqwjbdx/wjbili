@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.BaseActivity;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
@@ -39,6 +40,11 @@ public class SettingPlayerChooseActivity extends BaseActivity {
         asyncInflate(R.layout.activity_setting_player_choose, (layoutView, resId) -> {
 
             terminalPlayer = findViewById(R.id.terminalPlayer);
+            if (!BuildConfig.BUILTIN_PLAYER) {
+                // 最轻量版：自带系统解码的轻量播放器，无需额外安装
+                ((TextView) findViewById(R.id.clientPlayer_title)).setText("轻量播放器");
+                ((TextView) findViewById(R.id.clientPlayer_desc)).setText("自带播放器 · 系统硬解，无需安装其他应用");
+            }
             mtvPlayer = findViewById(R.id.mtvPlayer);
             aliangPlayer = findViewById(R.id.aliangPlayer);
             qn_choose = findViewById(R.id.qn_choose);
@@ -50,20 +56,28 @@ public class SettingPlayerChooseActivity extends BaseActivity {
             cardViewList.add(mtvPlayer);
             cardViewList.add(aliangPlayer);
 
-            for (int i = 1; i < playerList.length; i++) {
-                if (playerList[i].equals(playerCurr)) {
-                    setChecked(i - 1);
-                    break;
+            if (!BuildConfig.BUILTIN_PLAYER
+                    && ("null".equals(playerCurr) || "terminalPlayer".equals(playerCurr))) {
+                // 最轻量版默认使用自带轻量播放器
+                setChecked(0);
+            } else {
+                for (int i = 1; i < playerList.length; i++) {
+                    if (playerList[i].equals(playerCurr)) {
+                        setChecked(i - 1);
+                        break;
+                    }
                 }
             }
 
             setOnClick();
-            terminalPlayer.setOnLongClickListener(view -> {
-                Intent intent = new Intent();
-                intent.setClass(this, SettingTerminalPlayerActivity.class);
-                startActivity(intent);
-                return true;
-            });
+            if (BuildConfig.BUILTIN_PLAYER) {
+                terminalPlayer.setOnLongClickListener(view -> {
+                    Intent intent = new Intent();
+                    intent.setClass(this, SettingTerminalPlayerActivity.class);
+                    startActivity(intent);
+                    return true;
+                });
+            }
 
             updateQn();
             just_create = false;
@@ -122,16 +136,20 @@ public class SettingPlayerChooseActivity extends BaseActivity {
         if (!just_create) {
             switch (playerList[checkPosition + 1]) {
                 case "terminalPlayer":
-                    if (playerCurr.equals("null"))
+                    if (BuildConfig.BUILTIN_PLAYER && playerCurr.equals("null"))
                         startActivity(new Intent(this, SettingTerminalPlayerActivity.class));
                     break;
                 case "mtvPlayer":
-                    MsgUtil.showDialog("提醒", "不再推荐使用小电视播放器，许多功能已不再支持，推荐使用内置播放器", -1);
+                    MsgUtil.showDialog("提醒", BuildConfig.BUILTIN_PLAYER
+                            ? "不再推荐使用小电视播放器，许多功能已不再支持，推荐使用内置播放器"
+                            : "小电视播放器许多功能已不再支持，推荐改用自带轻量播放器或凉腕播放器", -1);
                     break;
 
                 case "aliangPlayer":
                     if (Build.VERSION.SDK_INT <= 19)
-                        MsgUtil.showDialog("提醒", "您的安卓版本过低，可能无法使用凉腕播放器，可以使用内置播放器", -1);
+                        MsgUtil.showDialog("提醒", BuildConfig.BUILTIN_PLAYER
+                                ? "您的安卓版本过低，可能无法使用凉腕播放器，可以使用内置播放器"
+                                : "您的安卓版本过低，可能无法使用凉腕播放器，可以使用自带轻量播放器", -1);
                     break;
             }
             playerCurr = playerList[checkPosition + 1];

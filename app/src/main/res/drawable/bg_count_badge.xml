@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 未读消息数量角标（深粉底 + 白字，对比度≈4.95:1） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/pink_deep" />
+    <corners android:radius="20dp" />
+</shape>

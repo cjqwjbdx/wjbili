@@ -3,16 +3,15 @@
     <item android:state_pressed="true">
         <shape>
             <corners android:radius="12dp" />
-            <solid android:color="#E0FF6699" />
-            <stroke android:width="2dp" android:color="#FFFF6699" />
+            <solid android:color="@color/pink_deep_pressed" />
+            <stroke android:width="1dp" android:color="@color/pink_deep_pressed" />
         </shape>
     </item>
     <item>
         <shape>
             <corners android:radius="12dp" />
-            <solid android:color="#dd262626" />
-            <stroke android:width="2dp" android:color="#80FFFFFF" />
+            <solid android:color="@color/pink_deep" />
+            <stroke android:width="1dp" android:color="@color/pink_deep" />
         </shape>
     </item>
 </selector>
-

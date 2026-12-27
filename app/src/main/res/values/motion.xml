@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI/UX 动效令牌（毫秒）。运行时会先检查系统「减弱动态效果」，关闭时直接落到终态。 -->
+    <integer name="motion_press_ms">120</integer>
+    <integer name="motion_short_ms">180</integer>
+    <integer name="motion_medium_ms">240</integer>
+    <integer name="motion_entry_stagger_ms">30</integer>
+    <integer name="motion_entry_max_items">8</integer>
+</resources>

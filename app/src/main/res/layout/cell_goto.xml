@@ -10,12 +10,14 @@
     <TextView
         android:id="@+id/text"
         android:layout_width="match_parent"
-        android:layout_height="35sp"
-        android:layout_marginHorizontal="8dp"
+        android:layout_height="@dimen/touch_min"
+        android:layout_marginHorizontal="10dp"
         android:gravity="center_vertical"
         android:text="GOTO"
         android:textAlignment="textStart"
-        android:textSize="13sp"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
         tools:ignore="RtlCompat"
-        app:drawableEndCompat="@drawable/arrow_forward" />
+        app:drawableEndCompat="@drawable/arrow_forward"
+        app:drawableTint="@color/text_tertiary" />
 </com.google.android.material.card.MaterialCardView>

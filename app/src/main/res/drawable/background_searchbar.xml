@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索框：胶囊形（48dp 高 / 24dp 圆角），浮起底色 + 1dp 可见描边 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#80242424" />
+    <solid android:color="@color/surface_high" />
     <stroke
-        android:width="2dp"
-        android:color="#cc808080" />
-    <corners android:radius="@dimen/card_round" />
+        android:width="1dp"
+        android:color="@color/stroke_control" />
+    <corners android:radius="24dp" />
 </shape>

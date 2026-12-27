@@ -11,6 +11,7 @@ import android.util.Pair;
 import android.widget.TextView;
 
 import com.RobinNotBad.BiliClient.BiliTerminal;
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.activity.video.RecommendActivity;
@@ -18,6 +19,8 @@ import com.RobinNotBad.BiliClient.activity.video.local.LocalListActivity;
 import com.RobinNotBad.BiliClient.api.CookieRefreshApi;
 import com.RobinNotBad.BiliClient.api.CookiesApi;
 import com.RobinNotBad.BiliClient.util.CenterThreadPool;
+import com.RobinNotBad.BiliClient.util.FlavorExtras;
+import com.RobinNotBad.BiliClient.util.MotionUtil;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
 import com.RobinNotBad.BiliClient.util.NetWorkUtil;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
@@ -57,17 +60,24 @@ public class SplashActivity extends Activity {
         Log.e("debug", "进入应用");
 
         splashTextView = findViewById(R.id.splashText);
+        TextView splashVersion = findViewById(R.id.splashVersion);
+        splashVersion.setText("v" + BuildConfig.VERSION_NAME + (FlavorExtras.COMPLEX ? " · 全功能版" : " · 简单版"));
         splashText = SharedPreferencesUtil.getString("ui_splashtext", "欢迎使用\n哔哩终端");
 
-        splashTimer = new Timer();
-        splashTimer.schedule(new TimerTask() {
-            @Override
-            public void run() {
-                runOnUiThread(() -> showSplashText(splashFrame));
-                splashFrame++;
-                if (splashFrame > splashText.length()) this.cancel();
-            }
-        }, 100, 100);
+        if (MotionUtil.isReducedMotion(this)) {
+            // 系统关闭动画时直接显示完整欢迎语，不做打字机效果
+            splashTextView.setText(splashText);
+        } else {
+            splashTimer = new Timer();
+            splashTimer.schedule(new TimerTask() {
+                @Override
+                public void run() {
+                    runOnUiThread(() -> showSplashText(splashFrame));
+                    splashFrame++;
+                    if (splashFrame > splashText.length()) this.cancel();
+                }
+            }, 100, 100);
+        }
 
         // wjbili 0.3.1：启动跳转默认走主线程，不再依赖 CenterThreadPool 的全局协程 scope。
         // 该 scope 没有 SupervisorJob，任何一个后台协程抛未捕获异常都会取消整个 scope；
@@ -193,5 +203,14 @@ public class SplashActivity extends Activity {
         if (splashTimer != null) splashTimer.cancel();
         splashTimer = null;
         runOnUiThread(() -> splashTextView.setText(splashText));
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (splashTimer != null) {
+            splashTimer.cancel();
+            splashTimer = null;
+        }
+        super.onDestroy();
     }
 }

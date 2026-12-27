@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 rootProject.name = "wjbili"
 include ':app'
 include ':ijkplayer-java'
-// wjbili: 弹幕渲染与直播弹幕压缩模块已整体移除
+// wjbili 0.6.0：复杂版（complex flavor）重新引入弹幕渲染与直播弹幕压缩模块，简单版不依赖它们
+include ':DanmakuFlameMaster'
+include ':brotlij'

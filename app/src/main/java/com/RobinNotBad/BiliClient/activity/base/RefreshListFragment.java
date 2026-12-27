@@ -125,7 +125,8 @@ public class RefreshListFragment extends BaseFragment {
 
     public void loadFail() {
         page--;
-        MsgUtil.showMsgLong("加载失败");
+        // 错误提示带上下一步动作，避免用户只看到「加载失败」不知所措
+        MsgUtil.showMsgLong("加载失败，请检查网络后下拉重试");
         setRefreshing(false);
     }
 

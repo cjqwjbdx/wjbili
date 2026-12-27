@@ -21,36 +21,25 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 抽奖动态流（wjbili 0.4.0）。
+ * 抽奖动态扫描（wjbili 0.4.0 引入，0.6.0 起只服务于自动抽奖引擎）。
  *
  * <p><b>为什么不再用 lottery_notice</b>：0.2/0.3 的抽奖页是「输入动态 ID → 查一段文本」，
  * 而 {@code api.vc.bilibili.com/lottery_svr/v1/lottery_svr/lottery_notice} 在 2026 年
  * 对真实动态 ID 也稳定返回 {@code code=-9999 服务系统错误}，接口已废弃。
  *
- * <p><b>现在的数据源</b>：{@code x/polymer/web-dynamic/v1/feed/all}（B 站动态流）。
- * 带 android_hd appkey 签名与 access_key 实测返回 {@code code=0}、约 20 条/页，
- * 含 {@code has_more} / {@code offset} 游标分页。从流里识别抽奖动态，解析成
- * {@link LotteryCard}，一屏屏卡片展示——这才是「像刷动态」的形态。
+ * <p><b>数据源</b>：{@code x/polymer/web-dynamic/v1/feed/all}（B 站关注流动态）。
+ * 带 android_hd appkey 签名与 access_key 返回 {@code code=0}、约 20 条/页，
+ * 含 {@code has_more} / {@code offset} 游标分页。从流里识别抽奖动态，解析成 {@link LotteryCard}。
  *
- * <p>抽奖动态在关注流里密度不高（实测 4 页 81 条约 2 条），因此一次刷新会连续扫描
- * 多页（{@link #loadPage}），并把命中过的卡片写入本地缓存累积，避免列表空白。
+ * <p>0.6.0 起界面端抽奖功能（抽奖流页面、详情页）已移除：这里只负责扫描与解析，
+ * 由 {@link com.RobinNotBad.BiliClient.util.AutoLotteryManager} 在后台按正文要求自动参与。
  * 单条解析失败一律跳过，绝不把 JSONException 冒泡到全局线程池（0.3.1 卡死事故的教训）。
- *
- * <p>只读：不自动转发、关注或参与。详情里提供打开原动态链接的入口。
  */
 public final class LotteryApi {
 
     private static final String TAG = "wjbili-lottery";
     private static final String FEED_ALL =
             "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all?type=all&timezone_offset=-480";
-    private static final String NOTICE_URL =
-            "https://api.vc.bilibili.com/lottery_svr/v1/lottery_svr/lottery_notice";
-
-    /** 卡片缓存（本地累积，离线也能刷）。 */
-    private static final String CACHE_KEY = "wjbili_lottery_cache";
-    /** 用户手动加入的动态 ID。 */
-    private static final String MANUAL_KEY = "wjbili_lottery_manual";
-    private static final int CACHE_LIMIT = 60;
 
     public static final int STATUS_RUNNING = 0;
     public static final int STATUS_FINISHED = 2;
@@ -87,7 +76,7 @@ public final class LotteryApi {
     }
 
     /**
-     * 连续扫描若干页动态流，收集抽奖动态。
+     * 连续扫描若干页关注流动态，收集抽奖动态（按发布时间倒序）。
      *
      * @param startOffset 起始游标，首次传空串
      * @param pageBudget  最多扫几页（512MB 设备建议 3~5）
@@ -103,7 +92,7 @@ public final class LotteryApi {
             StringBuilder url = new StringBuilder(FEED_ALL);
             // 显式带 access_key：feed/all 按 B 站动态流规则校验登录态，
             // 而 0.3.1 起 BiliAppSign 在 mid=0 的半损坏登录态下不注入 token，
-            // 这里单独补上，保证抽奖流可用且不改动其他接口的行为。
+            // 这里单独补上，保证抽奖扫描可用且不改动其他接口的行为。
             String ak = SharedPreferencesUtil.getString(SharedPreferencesUtil.access_key, "");
             if (!TextUtils.isEmpty(ak)) url.append("&access_key=").append(ak);
             if (!TextUtils.isEmpty(offset)) url.append("&offset=").append(offset);
@@ -112,7 +101,7 @@ public final class LotteryApi {
             int code = root.optInt("code", -1);
             if (code != 0) {
                 if (code == -101 || code == 4100000) {
-                    throw new IOException("需要登录 B 站账号才能刷抽奖动态");
+                    throw new IOException("需要登录 B 站账号才能扫描抽奖动态");
                 }
                 throw new IOException("动态流返回 code=" + code + " " + root.optString("message"));
             }
@@ -305,121 +294,6 @@ public final class LotteryApi {
         if (TextUtils.isEmpty(s)) return false;
         for (String w : FINISHED_WORDS) if (s.contains(w)) return true;
         return false;
-    }
-
-    // ---------------------------------------------------------------- 本地缓存 / 手动加入
-
-    /** 读取本地累积的抽奖卡片（按时间倒序）。 */
-    public static List<LotteryCard> loadCache() {
-        List<LotteryCard> list = new ArrayList<>();
-        String raw = SharedPreferencesUtil.getString(CACHE_KEY, "");
-        if (TextUtils.isEmpty(raw)) return list;
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                LotteryCard c = LotteryCard.fromJson(o);
-                if (c != null && !TextUtils.isEmpty(c.dynamicId)) list.add(c);
-            }
-        } catch (Throwable ignored) {
-        }
-        return list;
-    }
-
-    /** 合并新抓到的卡片并落盘；返回合并后的完整列表。 */
-    public static List<LotteryCard> mergeCache(List<LotteryCard> incoming) {
-        List<LotteryCard> all = loadCache();
-        Set<String> ids = new LinkedHashSet<>();
-        for (LotteryCard c : all) ids.add(c.dynamicId);
-        for (LotteryCard c : incoming) {
-            if (c != null && !TextUtils.isEmpty(c.dynamicId) && ids.add(c.dynamicId)) {
-                all.add(c);
-            }
-        }
-        Collections.sort(all, new Comparator<LotteryCard>() {
-            @Override
-            public int compare(LotteryCard a, LotteryCard b) {
-                return Long.compare(b.pubTs, a.pubTs);
-            }
-        });
-        if (all.size() > CACHE_LIMIT) all = new ArrayList<>(all.subList(0, CACHE_LIMIT));
-        saveCache(all);
-        return all;
-    }
-
-    private static void saveCache(List<LotteryCard> list) {
-        JSONArray arr = new JSONArray();
-        for (LotteryCard c : list) {
-            try {
-                arr.put(c.toJson());
-            } catch (Throwable ignored) {
-            }
-        }
-        SharedPreferencesUtil.putString(CACHE_KEY, arr.toString());
-    }
-
-    /** 用户手动加入一条动态（粘贴链接或纯数字 ID）。 */
-    public static LotteryCard addManual(String input) {
-        String id = extractDynamicId(input);
-        if (TextUtils.isEmpty(id)) return null;
-        for (LotteryCard c : loadCache()) if (id.equals(c.dynamicId)) return c;
-        LotteryCard c = new LotteryCard();
-        c.dynamicId = id;
-        c.ownerName = "手动加入的抽奖";
-        c.pubTime = "本地";
-        c.pubTs = System.currentTimeMillis() / 1000L;
-        c.content = "点击卡片打开原动态查看奖品与参与方式（动态 ID " + id + "）";
-        c.status = STATUS_RUNNING;
-        c.local = true;
-        mergeCache(Collections.singletonList(c));
-        Set<String> manual = new LinkedHashSet<>(loadManual());
-        manual.add(id);
-        SharedPreferencesUtil.putString(MANUAL_KEY, new JSONArray(manual).toString());
-        return c;
-    }
-
-    public static List<String> loadManual() {
-        List<String> out = new ArrayList<>();
-        String raw = SharedPreferencesUtil.getString(MANUAL_KEY, "");
-        if (TextUtils.isEmpty(raw)) return out;
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) out.add(arr.optString(i, ""));
-        } catch (Throwable ignored) {
-        }
-        return out;
-    }
-
-    public static void removeManual(String id) {
-        List<LotteryCard> all = loadCache();
-        List<LotteryCard> kept = new ArrayList<>();
-        for (LotteryCard c : all) if (!id.equals(c.dynamicId)) kept.add(c);
-        saveCache(kept);
-        Set<String> manual = new LinkedHashSet<>(loadManual());
-        manual.remove(id);
-        SharedPreferencesUtil.putString(MANUAL_KEY, new JSONArray(manual).toString());
-    }
-
-    public static String extractDynamicId(String input) {
-        if (TextUtils.isEmpty(input)) return "";
-        String s = input.trim();
-        Matcher m = Pattern.compile("(\\d{15,25})").matcher(s);
-        if (m.find()) return m.group(1);
-        m = Pattern.compile("(\\d{6,14})").matcher(s);
-        if (m.find()) return m.group(1);
-        return "";
-    }
-
-    /** 详情页的可选查询：老接口已废弃，失败时返回 null 且不影响页面。 */
-    public static JSONObject getNotice(String dynamicId) {
-        try {
-            String url = NOTICE_URL + "?business_id=" + dynamicId + "&bussiness_type=1";
-            JSONObject root = BiliAppFallback.get(url);
-            if (root.optInt("code", -1) == 0 && root.optJSONObject("data") != null) return root;
-        } catch (Throwable ignored) {
-        }
-        return null;
     }
 
     public static String dynamicUrl(String id) {

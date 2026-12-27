@@ -1,43 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 通用卡片：深色 surface + 12dp 圆角 + 1dp 描边，按下去有粉色水波纹 -->
     <style name="CardStyle" parent="Widget.MaterialComponents.CardView">
-        <item name="rippleColor" tools:ignore="PrivateResource">@color/mtrl_btn_ripple_color</item>
+        <item name="rippleColor">@color/pink_soft</item>
         <item name="android:foreground">?android:attr/selectableItemBackground</item>
-        <item name="cardBackgroundColor">#cc262626</item>
+        <item name="cardBackgroundColor">@color/surface</item>
         <item name="cardCornerRadius">@dimen/card_round</item>
+        <item name="strokeColor">@color/stroke</item>
+        <item name="strokeWidth">@dimen/card_outline</item>
+        <item name="cardElevation">0dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- 主按钮：加深品牌粉底（白字对比度 ≈ 4.95:1）、白字加粗、48dp 触控高度 -->
     <style name="ButtonStyle" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">#cc262626</item>
-        <item name="cornerRadius">@dimen/card_round</item>
-        <item name="android:textColor">@color/textwhite</item>
-        <item name="android:insetTop">2dp</item>
-        <item name="android:insetBottom">2dp</item>
-        <item name="android:paddingLeft">2dp</item>
-        <item name="android:paddingRight">2dp</item>
+        <item name="backgroundTint">@color/selector_btn_primary</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="rippleColor">#40FFFFFF</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+    </style>
+
+    <!-- 次按钮：深色浮起底 + 粉色文字，用于「稍后再看 / 缓存 / 转发」等并列操作 -->
+    <style name="ButtonStyle.Secondary">
+        <item name="backgroundTint">@color/selector_btn_secondary</item>
+        <item name="android:textColor">@color/pink</item>
+    </style>
+
+    <!-- 文本按钮：透明底 + 次级文字色，用于「拒绝 / 取消 / 切换方式」 -->
+    <style name="ButtonStyle.Text" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="rippleColor">@color/pink_soft</item>
     </style>
 
     <style name="EditTextStyle" parent="Widget.AppCompat.EditText">
-        <item name="android:textColorHint">#80ffffff</item>
+        <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textCursorDrawable">@drawable/cursor_drawable</item>
-        <item name="android:textColor">@color/textwhite</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- 表单输入框：48dp 高、14dp 横向留白、1dp 可见描边（对 surface_high ≥ 3:1） -->
+    <style name="FieldStyle" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/background_edittext</item>
+        <item name="android:minHeight">@dimen/field_height</item>
+        <item name="android:paddingStart">@dimen/field_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/field_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/field_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/field_padding_vertical</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColorHint">@color/text_tertiary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textCursorDrawable">@drawable/cursor_drawable</item>
+        <item name="android:importantForAutofill">yes</item>
+        <item name="android:imeOptions">actionNext</item>
     </style>
 
     <style name="SwitchCompatStyle" parent="Widget.AppCompat.CompoundButton.Switch">
         <item name="android:paddingLeft">6dp</item>
         <item name="android:paddingRight">2dp</item>
         <item name="android:background">@drawable/background_edittext_setting</item>
-        <item name="android:textColor">@color/textwhite</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
     </style>
 
     <style name="RadioButtonStyle" parent="Widget.MaterialComponents.CompoundButton.RadioButton">
-        <item name="android:minHeight">10dp</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <style name="ListStyle">
@@ -46,7 +93,75 @@
 
     <style name="TextViewSytle" parent="Widget.AppCompat.TextView">
         <item name="android:textSize">14sp</item>
-        #设置默认字体大小，某些设备的默认字体偏大
+    </style>
+
+    <!-- ===================== 排版层级 ===================== -->
+    <!-- 页面主标题（顶栏） -->
+    <style name="TextAppearance.Bili.PageTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <!-- 卡片内小标题 / 行标题 -->
+    <style name="TextAppearance.Bili.RowTitle" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- 分组眉标：粉色小字，用于「登录」「安全」「自动抽奖」等分组 -->
+    <style name="TextAppearance.Bili.SectionLabel" parent="TextAppearance.MaterialComponents.Overline">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textColor">@color/pink</item>
+    </style>
+
+    <!-- 正文 -->
+    <style name="TextAppearance.Bili.Body" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_body</item>
+        <item name="android:lineSpacingMultiplier">1.35</item>
+    </style>
+
+    <!-- 说明文字（卡片标题下方的一两行解释） -->
+    <style name="TextAppearance.Bili.Helper" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:lineSpacingMultiplier">1.35</item>
+    </style>
+
+    <!-- 表单标签：始终可见，不依赖 placeholder 传达字段含义 -->
+    <style name="TextAppearance.Bili.FieldLabel" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <!-- 字段级错误提示：紧贴字段下方、浅红色，可被读屏实时播报 -->
+    <style name="TextAppearance.Bili.FieldError" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/error</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+    </style>
+
+    <!-- 空状态：居中文案 + 顶部图标 + 充足行距 -->
+    <style name="TextAppearance.Bili.Empty" parent="@android:style/TextAppearance.Material">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:lineSpacingMultiplier">1.5</item>
+        <item name="android:gravity">center</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:padding">@dimen/empty_state_padding</item>
+    </style>
+
+    <!-- 次要说明/脚注（版本号、免责声明） -->
+    <style name="TextAppearance.Bili.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
     </style>
 
 </resources>

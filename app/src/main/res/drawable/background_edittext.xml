@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 输入框底色：surface_high + 1dp 可见描边（对底色 ≥ 3:1） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#80242424" />
+    <solid android:color="@color/surface_high" />
     <stroke
-        android:width="2dp"
-        android:color="#cc262626" />
-    <corners android:radius="@dimen/card_round" />
+        android:width="1dp"
+        android:color="@color/stroke_control" />
+    <corners android:radius="10dp" />
 </shape>

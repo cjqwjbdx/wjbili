@@ -3,13 +3,17 @@ package com.RobinNotBad.BiliClient.api;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.core.content.FileProvider;
 
 import com.RobinNotBad.BiliClient.BiliTerminal;
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
+import com.RobinNotBad.BiliClient.activity.player.LitePlayerActivity;
 import com.RobinNotBad.BiliClient.activity.player.PlayerActivity;
 import com.RobinNotBad.BiliClient.activity.settings.SettingPlayerChooseActivity;
 import com.RobinNotBad.BiliClient.activity.video.JumpToPlayerActivity;
@@ -22,8 +26,10 @@ import com.RobinNotBad.BiliClient.model.Subtitle;
 import com.RobinNotBad.BiliClient.model.SubtitleLink;
 import com.RobinNotBad.BiliClient.model.VideoInfo;
 import com.RobinNotBad.BiliClient.service.DownloadService;
+import com.RobinNotBad.BiliClient.util.CenterThreadPool;
 import com.RobinNotBad.BiliClient.util.FileUtil;
 import com.RobinNotBad.BiliClient.util.Logu;
+import com.RobinNotBad.BiliClient.util.MsgUtil;
 import com.RobinNotBad.BiliClient.util.NetWorkUtil;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
 import com.RobinNotBad.BiliClient.util.ToolsUtil;
@@ -37,46 +43,332 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PlayerApi {
-    public static void startGettingUrl(PlayerData playerData) {
-        Context context = BiliTerminal.context;
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean FETCHING_EXTERNAL = new AtomicBoolean(false);
 
-        // wjbili：512 MB 设备默认走手机端 fnval=1 单文件 MP4 + 外置播放器。
-        // 这样 ijkplayer 的 native 解码内存不进主进程，也不需要 DASH 音视频合并。
-        // 失败（接口风控 / 无外置播放器）则自动回落到原内置播放器链路。
-        if (SharedPreferencesUtil.getBoolean("wj_external_player", true)) {
-            try {
-                String mp4 = BiliAppApi.getMp4Url(
-                        String.valueOf(playerData.aid),
-                        String.valueOf(playerData.cid),
-                        playerData.qn);
-                Intent view = new Intent(Intent.ACTION_VIEW);
-                view.setDataAndType(Uri.parse(mp4), "video/mp4");
-                view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                // B 站 CDN 对 Referer/UA 有校验；凉腕、小电视等播放器会读取这些 extra
-                view.putExtra("headers", new String[]{
-                        "Referer", "https://www.bilibili.com/",
-                        "User-Agent", BiliAppSign.USER_AGENT});
-                view.putExtra("referer", "https://www.bilibili.com/");
-                view.putExtra("ua", BiliAppSign.USER_AGENT);
-                context.startActivity(view);
-                return;
-            } catch (Throwable e) {
-                Logu.e("wj_external_player", "取流或调起外置播放器失败，回落内置：" + e);
-            }
+    /**
+     * 在线视频播放入口。
+     * 最轻量版（0.6.e，BuildConfig.BUILTIN_PLAYER=false）：默认后台取流后交给自带轻量播放器（系统 MediaPlayer），
+     * 若用户在设置里明确选择了凉腕 / 小电视则仍走外置播放器；
+     * 全功能版（0.6.f）：默认外置播放器，取流或调起失败时自动回落内置播放器。
+     */
+    public static void startGettingUrl(final PlayerData playerData) {
+        final Context context = BiliTerminal.context;
+        if (playerData.qn == -1) {
+            playerData.qn = SharedPreferencesUtil.getInt("play_qn", BiliAppApi.DEFAULT_QN);
         }
 
-        Intent intent = new Intent()
-                .setClass(context, JumpToPlayerActivity.class)
-                .putExtra("data", playerData)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(intent);
+        if (!BuildConfig.BUILTIN_PLAYER) {
+            String selected = SharedPreferencesUtil.getString("player", "null");
+            if ("mtvPlayer".equals(selected) || "aliangPlayer".equals(selected)) {
+                fetchAndLaunchExternal(context, playerData, false);
+            } else {
+                fetchAndLaunchLite(context, playerData);
+            }
+            return;
+        }
+
+        if (SharedPreferencesUtil.getBoolean("wj_external_player", true)) {
+            fetchAndLaunchExternal(context, playerData, true);
+        } else {
+            openBuiltInPlayer(playerData);
+        }
+    }
+
+    /** 最轻量版（0.6.e）：后台取流后启动自带轻量播放器。 */
+    private static void fetchAndLaunchLite(final Context context, final PlayerData playerData) {
+        if (!FETCHING_EXTERNAL.compareAndSet(false, true)) {
+            MsgUtil.showMsg("正在获取播放地址…");
+            return;
+        }
+        MsgUtil.showMsg("正在获取播放地址…");
+        CenterThreadPool.run(() -> {
+            try {
+                final String url = resolveLiteUrl(playerData);
+                MAIN_HANDLER.post(() -> {
+                    FETCHING_EXTERNAL.set(false);
+                    launchLitePlayer(context, playerData, url);
+                });
+            } catch (Throwable e) {
+                Logu.e("wj_lite_player", "轻量播放器取流失败：" + e);
+                final String reason = (e.getMessage() == null || e.getMessage().isEmpty())
+                        ? e.toString() : e.getMessage();
+                MAIN_HANDLER.post(() -> {
+                    FETCHING_EXTERNAL.set(false);
+                    MsgUtil.showDialog("无法播放",
+                            "获取播放地址失败：" + reason
+                                    + "\n\n请检查网络后重试；也可以在 设置 → 播放器选择 中改用凉腕 / 小电视播放器。");
+                });
+            }
+        });
+    }
+
+    /** 取流失败重试/错误刷新时使用的回调，均在主线程触发。 */
+    public interface UrlCallback {
+        void onResult(String url, String error);
+    }
+
+    /**
+     * 简单版重试：后台重新取流，主线程回调。
+     * 在线视频直链可能过期，重试时重新解析；本地/直播直链会直接返回。
+     */
+    public static void refreshLiteUrl(final PlayerData playerData, final UrlCallback callback) {
+        if (playerData == null) {
+            MAIN_HANDLER.post(() -> callback.onResult(null, "播放信息为空"));
+            return;
+        }
+        CenterThreadPool.run(() -> {
+            try {
+                final String url = resolveLiteUrl(playerData);
+                MAIN_HANDLER.post(() -> callback.onResult(url, null));
+            } catch (Throwable e) {
+                Logu.e("wj_lite_player", "轻量播放器重试取流失败：" + e);
+                final String reason = (e.getMessage() == null || e.getMessage().isEmpty())
+                        ? e.toString() : e.getMessage();
+                MAIN_HANDLER.post(() -> callback.onResult(null, reason));
+            }
+        });
+    }
+
+    /**
+     * 简单版取流：UGC 优先走 web playurl（同时带回 last_play_time / danmakuUrl 等元数据，多 P 才能续播），
+     * 失败再回落 app 接口；本地 / 直播已有直链时直接使用。
+     */
+    private static String resolveLiteUrl(PlayerData playerData) throws IOException, JSONException {
+        if (playerData.qn == -1) {
+            playerData.qn = SharedPreferencesUtil.getInt("play_qn", BiliAppApi.DEFAULT_QN);
+        }
+        if ((playerData.isLocal() || playerData.isLive()) && hasUrl(playerData.videoUrl)) {
+            return playerData.videoUrl;
+        }
+        if (playerData.isBangumi()) {
+            getBangumi(playerData);
+            if (!hasUrl(playerData.videoUrl)) throw new IOException("接口未返回视频地址");
+            return playerData.videoUrl;
+        }
+        if (playerData.aid > 0 && playerData.cid > 0) {
+            try {
+                if (!hasUrl(playerData.videoUrl)) playerData.timeStamp = 0;
+                getVideo(playerData, false);
+                ensureUgcMeta(playerData);
+                if (hasUrl(playerData.videoUrl)) return playerData.videoUrl;
+            } catch (Throwable webError) {
+                Logu.e("wj_lite_player", "web 取流失败，改用 app 接口：" + webError);
+                playerData.timeStamp = 0;
+            }
+            String url = BiliAppApi.getMp4Url(String.valueOf(playerData.aid),
+                    String.valueOf(playerData.cid), playerData.qn);
+            if (!hasUrl(url)) throw new IOException("接口未返回视频地址");
+            playerData.videoUrl = url;
+            ensureUgcMeta(playerData);
+            return url;
+        }
+        if (hasUrl(playerData.videoUrl)) return playerData.videoUrl;
+        throw new IOException("缺少视频 aid/cid，无法获取播放地址");
+    }
+
+    private static boolean hasUrl(String url) {
+        return url != null && !url.trim().isEmpty();
+    }
+
+    /** app 接口只返回直链，补全外部播放器需要的弹幕地址，避免小电视/凉腕没有弹幕。 */
+    private static void ensureUgcMeta(PlayerData playerData) {
+        if (playerData.cid > 0 && !hasUrl(playerData.danmakuUrl)) {
+            playerData.danmakuUrl = "https://comment.bilibili.com/" + playerData.cid + ".xml";
+        }
+    }
+
+    private static void launchLitePlayer(Context context, PlayerData playerData, String url) {
+        playerData.videoUrl = url;
+        try {
+            Intent intent = new Intent()
+                    .setClass(context, LitePlayerActivity.class)
+                    .putExtra("data", playerData)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Throwable e) {
+            Logu.e("wj_lite_player", "启动轻量播放器失败：" + e);
+            MsgUtil.showDialog("无法播放", "启动内置轻量播放器失败：" + e);
+        }
+    }
+
+    /** 后台线程取流：app 接口优先，失败改走 web 接口；成功后回主线程调起外置播放器。 */
+    private static void fetchAndLaunchExternal(final Context context, final PlayerData playerData,
+                                               final boolean allowBuiltInFallback) {
+        if (!FETCHING_EXTERNAL.compareAndSet(false, true)) {
+            MsgUtil.showMsg("正在获取播放地址…");
+            return;
+        }
+        MsgUtil.showMsg("正在获取播放地址…");
+        CenterThreadPool.run(() -> {
+            try {
+                final String url = resolveExternalUrl(playerData);
+                MAIN_HANDLER.post(() -> {
+                    FETCHING_EXTERNAL.set(false);
+                    launchExternalPlayer(context, playerData, url, allowBuiltInFallback);
+                });
+            } catch (Throwable e) {
+                Logu.e("wj_external_player", "外置播放取流失败：" + e);
+                final String reason = (e.getMessage() == null || e.getMessage().isEmpty())
+                        ? e.toString() : e.getMessage();
+                MAIN_HANDLER.post(() -> {
+                    FETCHING_EXTERNAL.set(false);
+                    onExternalPlayerFailed(context, playerData, allowBuiltInFallback,
+                            "获取播放地址失败：" + reason);
+                });
+            }
+        });
+    }
+
+    private static String resolveExternalUrl(PlayerData playerData) throws IOException, JSONException {
+        if (playerData.qn == -1) {
+            playerData.qn = SharedPreferencesUtil.getInt("play_qn", BiliAppApi.DEFAULT_QN);
+        }
+        if ((playerData.isLocal() || playerData.isLive()) && hasUrl(playerData.videoUrl)) {
+            return playerData.videoUrl;
+        }
+        String url;
+        if (playerData.isBangumi()) {
+            getBangumi(playerData);
+            url = playerData.videoUrl;
+        } else {
+            try {
+                url = BiliAppApi.getMp4Url(String.valueOf(playerData.aid),
+                        String.valueOf(playerData.cid), playerData.qn);
+                playerData.videoUrl = url;
+                ensureUgcMeta(playerData);
+            } catch (Throwable appError) {
+                Logu.e("wj_external_player", "app 取流失败，改用 web 取流：" + appError);
+                playerData.timeStamp = 0;
+                getVideo(playerData, false);
+                url = playerData.videoUrl;
+            }
+        }
+        if (!hasUrl(url)) throw new IOException("接口未返回视频地址");
+        return url;
+    }
+
+    private static void launchExternalPlayer(Context context, PlayerData playerData, String url,
+                                             boolean allowBuiltInFallback) {
+        playerData.videoUrl = url;
+        try {
+            Intent view = null;
+            if (!BuildConfig.BUILTIN_PLAYER) {
+                // 最轻量版：若用户在设置里指定了凉腕 / 小电视，则优先用其专用 Intent
+                view = buildSelectedExternalIntent(context,
+                        SharedPreferencesUtil.getString("player", "null"), playerData);
+            }
+            if (view == null) view = buildGenericExternalIntent(context, playerData);
+            context.startActivity(view);
+        } catch (Throwable e) {
+            Logu.e("wj_external_player", "调起外置播放器失败：" + e);
+            onExternalPlayerFailed(context, playerData, allowBuiltInFallback, "没有找到可用的外置播放器");
+        }
+    }
+
+    private static void onExternalPlayerFailed(Context context, PlayerData playerData,
+                                               boolean allowBuiltInFallback, String reason) {
+        if (BuildConfig.BUILTIN_PLAYER && allowBuiltInFallback) {
+            Logu.e("wj_external_player", "外置播放失败，回落内置播放器：" + reason);
+            openBuiltInPlayer(playerData);
+            return;
+        }
+        String tip = BuildConfig.BUILTIN_PLAYER
+                ? reason + "\n\n外置播放器不可用，可在设置中关闭「外置播放」改用内置播放器。"
+                : reason + "\n\n请安装凉腕 / 小电视等外置播放器后再试，或在 设置 → 播放器选择 中改用自带轻量播放器。";
+        MsgUtil.showDialog("无法播放", tip);
+    }
+
+    private static void openBuiltInPlayer(final PlayerData playerData) {
+        MAIN_HANDLER.post(() -> {
+            try {
+                Intent intent = new Intent()
+                        .setClass(BiliTerminal.context, JumpToPlayerActivity.class)
+                        .putExtra("data", playerData)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                BiliTerminal.context.startActivity(intent);
+            } catch (Throwable e) {
+                Logu.e("wj_external_player", "启动内置播放器失败：" + e);
+                MsgUtil.showDialog("无法播放", "启动内置播放器失败：" + e);
+            }
+        });
+    }
+
+    /** 通用外置播放器 Intent（ACTION_VIEW）：在线 MP4 附带 Referer / UA，本地文件走 FileProvider URI。 */
+    private static Intent buildGenericExternalIntent(Context context, PlayerData playerData) {
+        Intent view = new Intent(Intent.ACTION_VIEW);
+        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        view.putExtra("title", playerData.title);
+        if (playerData.isLocal()) {
+            Uri uri = getVideoUri(context, playerData.videoUrl);
+            view.setDataAndType(uri, localMimeType(playerData.videoUrl));
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } else {
+            view.setDataAndType(Uri.parse(playerData.videoUrl), "video/mp4");
+            // B 站 CDN 对 Referer/UA 有校验；凉腕、小电视等播放器会读取这些 extra
+            view.putExtra("headers", new String[]{
+                    "Referer", "https://www.bilibili.com/",
+                    "User-Agent", BiliAppSign.USER_AGENT});
+            view.putExtra("referer", "https://www.bilibili.com/");
+            view.putExtra("ua", BiliAppSign.USER_AGENT);
+        }
+        return view;
+    }
+
+    private static String localMimeType(String path) {
+        String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".m4a") || lower.endsWith(".mp3") || lower.endsWith(".aac")
+                || lower.endsWith(".flac") || lower.endsWith(".wav") || lower.endsWith(".ogg")) {
+            return "audio/*";
+        }
+        return "video/*";
+    }
+
+    /** 凉腕 / 小电视的专用 Intent；其他（含未选择）返回 null，由调用方走通用 ACTION_VIEW。 */
+    private static Intent buildSelectedExternalIntent(Context context, String player, PlayerData playerData) {
+        Intent intent = new Intent();
+        if ("mtvPlayer".equals(player)) {
+            intent.setClassName(context.getString(R.string.player_package_mtv),
+                    "com.xinxiangshicheng.wearbiliplayer.cn.player.PlayerActivity");
+            intent.setAction(Intent.ACTION_VIEW);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.putExtra("cookie", SharedPreferencesUtil.getString("cookies", ""));
+            intent.putExtra("mode", (playerData.isLocal() ? "2" : "0"));
+            intent.putExtra("url", playerData.videoUrl);
+            intent.putExtra("danmaku", playerData.danmakuUrl);
+            intent.putExtra("title", playerData.title);
+            intent.putExtra("live_mode", playerData.isLive());
+            return intent;
+        }
+        if ("aliangPlayer".equals(player)) {
+            intent.setClassName(context.getString(R.string.player_package_aliang),
+                    "com.aliangmaker.media.PlayVideoActivity");
+            intent.putExtra("name", playerData.title);
+            intent.putExtra("danmaku", playerData.danmakuUrl);
+            intent.putExtra("live_mode", playerData.isLive());
+            intent.setData(Uri.parse(playerData.videoUrl));
+            if (!playerData.isLocal()) {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Cookie", SharedPreferencesUtil.getString("cookies", ""));
+                headers.put("Referer", "https://www.bilibili.com/");
+                intent.putExtra("cookie", (Serializable) headers);
+                intent.putExtra("agent", NetWorkUtil.USER_AGENT_WEB);
+                intent.putExtra("progress", playerData.progress * 1000L);
+            }
+            intent.setAction(Intent.ACTION_VIEW);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            return intent;
+        }
+        return null;
     }
 
     public static void startDownloading(VideoInfo videoInfo, int page, int qn) {
-        if (SharedPreferencesUtil.getBoolean("dev_download_old", false)) {
+        if (BuildConfig.BUILTIN_PLAYER && SharedPreferencesUtil.getBoolean("dev_download_old", false)) {
             Context context = BiliTerminal.context;
 
             Intent intent = new Intent(context, JumpToPlayerActivity.class)
@@ -321,6 +613,27 @@ public class PlayerApi {
         Logu.v("弹幕地址", playerData.danmakuUrl);
         Logu.v("准备跳转", "--------");
 
+        if (!BuildConfig.BUILTIN_PLAYER) {
+            String player = SharedPreferencesUtil.getString("player", "null");
+            if (!"mtvPlayer".equals(player) && !"aliangPlayer".equals(player)) {
+                // 最轻量版默认 / terminalPlayer：交给自带轻量播放器
+                Intent lite = new Intent().setClass(context, LitePlayerActivity.class);
+                lite.putExtra("data", playerData);
+                if (playerData.isLocal() && playerData.videoUrl != null
+                        && playerData.videoUrl.toLowerCase(Locale.ROOT).endsWith(".m4a")) {
+                    lite.putExtra("audio_only", true);
+                }
+                return lite;
+            }
+            Intent selected = buildSelectedExternalIntent(context, player, playerData);
+            return selected != null ? selected : buildGenericExternalIntent(context, playerData);
+        }
+
+        return buildBuiltInOrSelectedIntent(context, playerData);
+    }
+
+    /** 复杂版（0.6.f）：内置播放器 / 凉腕 / 小电视 / 选择播放器。最轻量版经 R8 常量折叠后整段移除。 */
+    private static Intent buildBuiltInOrSelectedIntent(Context context, PlayerData playerData) {
         Intent intent = new Intent();
         switch (SharedPreferencesUtil.getString("player", "null")) {
             case "terminalPlayer":
@@ -391,7 +704,7 @@ public class PlayerApi {
 
     public static Uri getVideoUri(Context context, String path) {
         File file = new File(path);
-        return FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
+        return FileProvider.getUriForFile(context, context.getPackageName() + ".FileProvider", file);
 
         // 因为在文件夹里放了.nomedia标识，现在不能用这个了
         /*

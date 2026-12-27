@@ -214,7 +214,7 @@ public class VideoInfoFragment extends BaseFragment {
         //显示封面
         Glide.with(getAppContext()).asDrawable().load(GlideUtil.url(videoInfo.cover)).placeholder(R.mipmap.placeholder)
                 .transition(GlideUtil.getTransitionOptions())
-                .apply(RequestOptions.bitmapTransform(new RoundedCorners(ToolsUtil.dp2px(4))).sizeMultiplier(0.85f).skipMemoryCache(true).dontAnimate())
+                .apply(RequestOptions.bitmapTransform(new RoundedCorners(ToolsUtil.dp2px(10))).sizeMultiplier(0.85f).skipMemoryCache(true).dontAnimate())
                 .diskCacheStrategy(DiskCacheStrategy.NONE)
                 .into(cover);
 
@@ -573,6 +573,10 @@ public class VideoInfoFragment extends BaseFragment {
     }
 
     private void playClick() {
+        if (playerData == null) {
+            MsgUtil.showMsg("视频信息仍在加载，请稍候");
+            return;
+        }
         if (SharedPreferencesUtil.getBoolean("first_play", true)) {
             SharedPreferencesUtil.putBoolean("first_play", false);
 

@@ -1,12 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="textwhite">#ebe0e2</color>
+    <!--
+      wjbili 深色界面色板（0.6.e / 0.6.f · UI/UX 对比度修订版）。
+      层次：bg（窗口底） < surface（卡片） < surface_high（浮起/输入框/次级按钮）
+      强调色统一为 B 站粉 pink；粉底白字一律使用加深后的 pink_deep 以保证 ≥ 4.5:1。
+      所有页面只从这里取色，不在布局里写死十六进制。
+    -->
+    <color name="bg">#0E1015</color>
+    <color name="bgblack">#0E1015</color>
+    <color name="surface">#171B23</color>
+    <color name="surface_high">#222836</color>
+    <!-- 卡片分隔描边：装饰性，1.5:1 左右即可 -->
+    <color name="stroke">#2A3140</color>
+    <!-- 输入框 / 可交互控件描边：对 surface_high ≥ 3:1，非文本边界可辨认 -->
+    <color name="stroke_control">#6E7A90</color>
+    <!-- 强调描边（聚焦态） -->
+    <color name="stroke_focus">#FB7299</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="textwhite">#F1F3F6</color>
+    <color name="text_primary">#F1F3F6</color>
+    <color name="text_body">#D6DBE3</color>
+    <color name="text_secondary">#A3ACBA</color>
+    <!-- 三级文字：对 surface_high ≈ 4.9:1、对 bg ≈ 6.4:1（原 #6C7686 仅 3.2~4.1） -->
+    <color name="text_tertiary">#8C96A8</color>
+    <color name="text_disabled">#5C6678</color>
     <color name="text_transparent">#50FEFEFE</color>
-    <color name="color_ripple">#78FEFEFE</color>
-    <color name="bgblack">#000000</color>
-    <color name="pink">#FBFB8787</color>
-    <color name="gray">#70707070</color>
-    <color name="low_pink">#99FB8799</color>
-    <color name="light_green">#bfb</color>
-    <color name="link">#66ccff</color>
+    <color name="color_ripple">#33FFFFFF</color>
+
+    <!-- 品牌强调色 -->
+    <color name="pink">#FB7299</color>
+    <color name="pink_dark">#D95C82</color>
+    <color name="pink_deep">#C63C68</color>
+    <color name="pink_deep_pressed">#A92F57</color>
+    <color name="pink_soft">#26FB7299</color>
+    <color name="low_pink">#99FB7299</color>
+    <color name="blue">#00AEEC</color>
+    <color name="link">#00AEEC</color>
+    <color name="gray">#707070</color>
+    <color name="light_green">#7BD88F</color>
+    <color name="warning">#FFB454</color>
+    <color name="error">#FF8A8A</color>
+    <color name="badge_done">#3A4150</color>
+    <color name="scrim">#99000000</color>
 </resources>

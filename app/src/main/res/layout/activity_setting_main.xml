@@ -15,26 +15,34 @@
         <TextView
             android:id="@+id/pageName"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/topbar_height"
             android:layout_alignParentStart="true"
             android:layout_alignParentLeft="true"
-            android:layout_marginVertical="3dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginVertical="0dp"
+            android:layout_marginStart="10dp"
             android:layout_toStartOf="@id/timeText"
             android:layout_toLeftOf="@id/timeText"
             android:lines="1"
             android:text="@string/pagename_setting_main"
             android:textStyle="bold"
-            app:drawableStartCompat="@drawable/arrow_down" />
+            app:drawableStartCompat="@drawable/arrow_down"
+                android:gravity="center_vertical"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:drawablePadding="6dp" />
 
         <com.RobinNotBad.BiliClient.ui.widget.TextClock
             android:id="@+id/timeText"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:layout_marginVertical="3dp"
+            android:layout_height="@dimen/topbar_height"
+            android:layout_marginEnd="10dp"
+            android:layout_marginVertical="0dp"
             android:layout_alignParentRight="true"
-            android:layout_alignParentEnd="true" />
+            android:layout_alignParentEnd="true"
+                android:gravity="center_vertical"
+                android:textSize="13sp"
+                android:textColor="@color/text_secondary"
+                android:layout_centerVertical="true" />
 
     </RelativeLayout>
 
@@ -61,7 +69,7 @@
 
                 <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:layout_marginHorizontal="8dp"
                     android:gravity="center_vertical"
                     android:text="@string/btn_login_tip"
@@ -92,7 +100,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/playerSetting_icon"
@@ -105,7 +113,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/playerSetting_title"
@@ -159,7 +167,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/terminalPlayerSetting_icon"
@@ -172,7 +180,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/terminalPlayerSetting_title"
@@ -225,7 +233,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/uiSetting_icon"
@@ -238,7 +246,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/uiSetting_title"
@@ -292,7 +300,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/menuSetting_icon"
@@ -305,7 +313,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/menuSetting_title"
@@ -359,7 +367,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/prefSetting_icon"
@@ -372,7 +380,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/prefSetting_title"
@@ -427,7 +435,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/repliesSetting_icon"
@@ -440,7 +448,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/repliesSetting_title"
@@ -495,7 +503,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/infoSetting_icon"
@@ -508,7 +516,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/infoSetting_title"
@@ -562,7 +570,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/laboratory_icon"
@@ -575,7 +583,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/laboratory_title"
@@ -628,7 +636,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/about_icon"
@@ -641,7 +649,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/about_title"
@@ -694,7 +702,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/cookie_title"
@@ -735,7 +743,7 @@
 
                 <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:layout_marginHorizontal="8dp"
                     android:gravity="center_vertical"
                     android:text="公告列表"
@@ -764,7 +772,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/checkupdate_icon"
@@ -777,7 +785,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/checkupdate_title"
@@ -843,7 +851,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/auto_check_update_title"
@@ -897,7 +905,7 @@
                         android:src="@drawable/arrow_forward"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent" android:importantForAccessibility="no" />
 
                     <ImageView
                         android:id="@+id/data_migration_icon"
@@ -910,7 +918,7 @@
                         app:layout_constraintHeight_percent="0.4"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.5" />
+                        app:layout_constraintVertical_bias="0.5" android:importantForAccessibility="no" />
 
                     <TextView
                         android:id="@+id/data_migration_title"
@@ -952,7 +960,7 @@
 
                 <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:layout_marginHorizontal="8dp"
                     android:gravity="center_vertical"
                     android:text="清除教程进度"
@@ -969,7 +977,7 @@
 
                 <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="35sp"
+                    android:layout_height="@dimen/touch_min"
                     android:layout_marginHorizontal="8dp"
                     android:gravity="center_vertical"
                     android:text="功能测试"

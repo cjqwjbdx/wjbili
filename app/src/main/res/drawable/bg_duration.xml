@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 视频封面右下角时长胶囊 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#A6000000" />
+    <corners android:radius="6dp" />
+</shape>

@@ -11,6 +11,22 @@
         android:layout_height="match_parent"
         android:layout_centerInParent="true"
         android:gravity="center"
-        android:text="@string/pagename_splash" />
+        android:letterSpacing="0.04"
+        android:lineSpacingMultiplier="1.25"
+        android:paddingHorizontal="24dp"
+        android:text="@string/pagename_splash"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/splashVersion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="28dp"
+        style="@style/TextAppearance.Bili.Caption"
+        tools:text="v0.6.e · 简单版" />
 
 </RelativeLayout>

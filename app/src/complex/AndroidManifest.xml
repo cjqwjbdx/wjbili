@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 复杂版（complex）额外声明的页面，由 Manifest 合并并入 main。简单版不编译这个文件。 -->
+    <application>
+        <!-- 直播（0.1.0 第二轮移除、0.6.0 复杂版恢复） -->
+        <activity
+            android:name=".activity.live.LiveInfoActivity"
+            android:exported="false"
+            android:label="直播详情页"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.live.FollowLiveActivity"
+            android:exported="false"
+            android:label="我关注的直播"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.live.RecommendLiveActivity"
+            android:exported="false"
+            android:label="推荐直播"
+            android:screenOrientation="locked" />
+
+        <!-- 动态（0.2.0 移除、0.6.0 复杂版恢复） -->
+        <activity
+            android:name=".activity.dynamic.DynamicActivity"
+            android:exported="false"
+            android:label="动态"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.dynamic.DynamicInfoActivity"
+            android:exported="false"
+            android:label="动态详情"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.dynamic.send.SendDynamicActivity"
+            android:exported="false"
+            android:label="发动态"
+            android:screenOrientation="locked" />
+
+        <!-- 追番 / 创作中心 / 大会员（0.2.0 移除、0.6.0 复杂版恢复） -->
+        <activity
+            android:name=".activity.user.FollowingBangumisActivity"
+            android:exported="false"
+            android:label="追番列表"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.user.CreativeCenterActivity"
+            android:exported="false"
+            android:label="创作中心"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.user.VipActivity"
+            android:exported="false"
+            android:label="我的大会员"
+            android:screenOrientation="locked" />
+
+        <!-- 公告 / 教程 / 首次引导（0.2.0 移除、0.6.0 复杂版恢复） -->
+        <activity
+            android:name=".activity.settings.AnnouncementsActivity"
+            android:exported="false"
+            android:label="公告列表"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.TutorialActivity"
+            android:exported="false"
+            android:label="教程"
+            android:screenOrientation="locked"
+            android:theme="@style/Theme.NoSwipe.AppCompat" />
+        <activity
+            android:name=".activity.settings.setup.SetupUIActivity"
+            android:exported="false"
+            android:label="初始设置"
+            android:screenOrientation="locked" />
+        <activity
+            android:name=".activity.settings.setup.IntroductionActivity"
+            android:exported="true"
+            android:label="介绍"
+            android:screenOrientation="locked" />
+    </application>
+</manifest>

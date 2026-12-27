@@ -6,7 +6,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.TextView;
 
+import com.RobinNotBad.BiliClient.BuildConfig;
 import com.RobinNotBad.BiliClient.R;
 import com.RobinNotBad.BiliClient.activity.base.InstanceActivity;
 import com.RobinNotBad.BiliClient.activity.settings.login.LoginActivity;
@@ -51,13 +53,19 @@ public class SettingMainActivity extends InstanceActivity {
             });
 
 
-            //内置播放器设置
+            //播放器设置（最轻量版和高阶版共用此入口：高阶版进内置播放器设置，最轻量版进轻量播放器设置）
             MaterialCardView clientPlayerSetting = findViewById(R.id.terminalPlayerSetting);
             clientPlayerSetting.setOnClickListener(view -> {
                 Intent intent = new Intent();
                 intent.setClass(this, SettingTerminalPlayerActivity.class);
                 startActivity(intent);
             });
+            if (!BuildConfig.BUILTIN_PLAYER) {
+                TextView title = findViewById(R.id.terminalPlayerSetting_title);
+                TextView desc = findViewById(R.id.terminalPlayerSetting_desc);
+                if (title != null) title.setText("轻量播放器设置");
+                if (desc != null) desc.setText("循环 / 续播 / 横屏 / 听视频");
+            }
 
             //界面设置
             MaterialCardView uiSetting = findViewById(R.id.uiSetting);

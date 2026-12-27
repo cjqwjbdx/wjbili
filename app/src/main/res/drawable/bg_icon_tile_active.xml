@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 菜单图标底座（当前所在页面）：加深品牌粉实心 + 白图标 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/pink_deep" />
+    <corners android:radius="10dp" />
+</shape>

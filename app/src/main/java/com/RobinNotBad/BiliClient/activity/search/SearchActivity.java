@@ -30,6 +30,7 @@ import com.RobinNotBad.BiliClient.api.SearchApi;
 import com.RobinNotBad.BiliClient.ui.widget.recycler.CustomLinearManager;
 import com.RobinNotBad.BiliClient.util.JsonUtil;
 import com.RobinNotBad.BiliClient.util.LinkUrlUtil;
+import com.RobinNotBad.BiliClient.util.MotionUtil;
 import com.RobinNotBad.BiliClient.util.MsgUtil;
 import com.RobinNotBad.BiliClient.util.SharedPreferencesUtil;
 import com.RobinNotBad.BiliClient.util.ToolsUtil;
@@ -48,6 +49,7 @@ public class SearchActivity extends InstanceActivity {
     SearchSuggestionsAdapter searchSuggestionsAdapter;
     ViewPager2 viewPager;
     EditText keywordInput;
+    private TextView historyEmpty;
     private ConstraintLayout searchBar;
     private boolean searchBarVisible = true;
     private boolean refreshing = false;
@@ -101,6 +103,7 @@ public class SearchActivity extends InstanceActivity {
             keywordInput = findViewById(R.id.keywordInput);
             searchBar = findViewById(R.id.searchbar);
             historyRecyclerview = findViewById(R.id.history_recyclerview);
+            historyEmpty = findViewById(R.id.history_empty);
             suggestionsRecyclerview = findViewById(R.id.suggestions_recyclerview);
             viewPager.setOffscreenPageLimit(4);
 
@@ -109,19 +112,19 @@ public class SearchActivity extends InstanceActivity {
                     // 获得焦点时，根据输入内容决定显示历史还是建议
                     String keyword = keywordInput.getText().toString();
                     if (keyword.isEmpty() || !suggestionsEnabled) {
-                        historyRecyclerview.setVisibility(View.VISIBLE);
+                        setHistoryVisible(true);
                         suggestionsRecyclerview.setVisibility(View.GONE);
                     } else {
-                        historyRecyclerview.setVisibility(View.GONE);
+                        setHistoryVisible(false);
                         suggestionsRecyclerview.setVisibility(View.VISIBLE);
                     }
                 } else {
                     // 失去焦点时隐藏所有列表
-                    historyRecyclerview.setVisibility(View.GONE);
+                    setHistoryVisible(false);
                     suggestionsRecyclerview.setVisibility(View.GONE);
                 }
             });
-            historyRecyclerview.setVisibility(View.VISIBLE);
+            setHistoryVisible(true);
             suggestionsRecyclerview.setVisibility(View.GONE);
             FragmentStateAdapter vpfAdapter = new FragmentStateAdapter(this) {
                 @Override
@@ -168,7 +171,7 @@ public class SearchActivity extends InstanceActivity {
             searchBtn.setOnClickListener(view -> searchKeyword(keywordInput.getText().toString()));
             searchBtn.setOnLongClickListener(this::jumpToTargetId);
             keywordInput.setOnEditorActionListener((textView, actionId, event) -> {
-                if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE || event != null
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE || event != null
                         && KeyEvent.KEYCODE_ENTER == event.getKeyCode() && KeyEvent.ACTION_DOWN == event.getAction()) {
                     searchKeyword(keywordInput.getText().toString());
                 }
@@ -192,9 +195,12 @@ public class SearchActivity extends InstanceActivity {
                 searchHistoryAdapter.notifyItemRangeChanged(position, searchHistory.size() - position);
                 SharedPreferencesUtil.putString(SharedPreferencesUtil.search_history,
                         new JSONArray(searchHistory).toString());
+                if (historyRecyclerview.getVisibility() == View.VISIBLE) setHistoryVisible(true);
             });
             historyRecyclerview.setLayoutManager(new CustomLinearManager(this));
             historyRecyclerview.setAdapter(searchHistoryAdapter);
+            // 历史记录读取完成后刷新一次：有记录显示列表，没有则显示空状态引导
+            setHistoryVisible(true);
             if (searchHistory.size() > 4) {
                 historyRecyclerview.setFocusable(true);
                 historyRecyclerview.setFocusableInTouchMode(true);
@@ -237,7 +243,7 @@ public class SearchActivity extends InstanceActivity {
                             // 输入为空时显示历史记录
                             runOnUiThread(() -> {
                                 if (keywordInput.hasFocus()) {
-                                    historyRecyclerview.setVisibility(View.VISIBLE);
+                                    setHistoryVisible(true);
                                     suggestionsRecyclerview.setVisibility(View.GONE);
                                 }
                             });
@@ -252,10 +258,10 @@ public class SearchActivity extends InstanceActivity {
                                             searchSuggestionsAdapter.notifyDataSetChanged();
 
                                             if (!suggestions.isEmpty()) {
-                                                historyRecyclerview.setVisibility(View.GONE);
+                                                setHistoryVisible(false);
                                                 suggestionsRecyclerview.setVisibility(View.VISIBLE);
                                             } else {
-                                                historyRecyclerview.setVisibility(View.VISIBLE);
+                                                setHistoryVisible(true);
                                                 suggestionsRecyclerview.setVisibility(View.GONE);
                                             }
                                         }
@@ -276,6 +282,15 @@ public class SearchActivity extends InstanceActivity {
                 MsgUtil.showMsg("可点击标题栏返回详情页");
             }
         });
+    }
+
+    /** 统一管理历史列表与空状态提示：列表为空时显示引导文案而不是一整块空卡片 */
+    private void setHistoryVisible(boolean visible) {
+        boolean empty = searchHistory == null || searchHistory.isEmpty();
+        historyRecyclerview.setVisibility(visible && !empty ? View.VISIBLE : View.GONE);
+        if (historyEmpty != null) {
+            historyEmpty.setVisibility(visible && empty ? View.VISIBLE : View.GONE);
+        }
     }
 
     public boolean jumpToTargetId(View view) {
@@ -322,7 +337,7 @@ public class SearchActivity extends InstanceActivity {
             if (Objects.equals(lastKeyword, str)) {
                 runOnUiThread(() -> {
                     keywordInput.clearFocus();
-                    historyRecyclerview.setVisibility(View.GONE);
+                    setHistoryVisible(false);
                 });
             } else {
                 refreshing = true;
@@ -330,7 +345,7 @@ public class SearchActivity extends InstanceActivity {
 
                 // 搜索记录
                 runOnUiThread(() -> {
-                    historyRecyclerview.setVisibility(View.GONE);
+                    setHistoryVisible(false);
                     keywordInput.clearFocus();
                 });
 
@@ -395,14 +410,31 @@ public class SearchActivity extends InstanceActivity {
     public void onScrolled(int dy) {
         float height = searchBar.getHeight() + ToolsUtil.dp2px(2f);
 
+        if (MotionUtil.isReducedMotion(this)) {
+            if (dy > 0 && searchBarVisible) {
+                searchBarVisible = false;
+                searchBar.setTranslationY(0f);
+                searchBar.setVisibility(View.GONE);
+            } else if (dy < -1 && !searchBarVisible) {
+                searchBarVisible = true;
+                searchBar.setTranslationY(0f);
+                searchBar.setVisibility(View.VISIBLE);
+            }
+            requestFragmentFocus();
+            return;
+        }
+
         if (System.currentTimeMillis() - animate_last > 200) {
             if (dy > 0 && searchBarVisible) {
                 animate_last = System.currentTimeMillis();
                 this.searchBarVisible = false;
                 @SuppressLint("ObjectAnimatorBinding")
                 ObjectAnimator animator = ObjectAnimator.ofFloat(searchBar, "translationY", 0, -height);
+                animator.setDuration(getResources().getInteger(R.integer.motion_short_ms));
                 animator.start();
-                handler.postDelayed(() -> searchBar.setVisibility(View.GONE), 200);
+                handler.postDelayed(() -> {
+                    if (!searchBarVisible) searchBar.setVisibility(View.GONE);
+                }, getResources().getInteger(R.integer.motion_short_ms));
             }
             if (dy < -1 && !searchBarVisible) {
                 animate_last = System.currentTimeMillis();
@@ -410,6 +442,7 @@ public class SearchActivity extends InstanceActivity {
                 searchBar.setVisibility(View.VISIBLE);
                 @SuppressLint("ObjectAnimatorBinding")
                 ObjectAnimator animator = ObjectAnimator.ofFloat(searchBar, "translationY", -height, 0);
+                animator.setDuration(getResources().getInteger(R.integer.motion_short_ms));
                 animator.start();
             }
         }

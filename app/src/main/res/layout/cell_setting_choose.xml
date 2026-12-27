@@ -6,8 +6,8 @@
     android:layout_marginVertical="@dimen/list_margin_vertical">
 
     <LinearLayout
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="7dp"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp"
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -17,27 +17,30 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="单选类设置项"
-            android:textSize="14sp" />
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <RadioGroup
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp">
 
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/setting_choose_chocola"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/touch_min"
                 android:text="巧克力"
-                android:textColor="#fff"
-                android:textSize="12sp" />
+                android:textColor="@color/text_body"
+                android:textSize="13sp" />
 
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/setting_choose_vanilla"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/touch_min"
                 android:text="香草"
-                android:textColor="#fff"
-                android:textSize="12sp" />
+                android:textColor="@color/text_body"
+                android:textSize="13sp" />
         </RadioGroup>
 
         <TextView
@@ -45,9 +48,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:alpha="0.9"
+            android:lineSpacingMultiplier="1.35"
             android:text="虽然但是，Robin只喜欢纳西妲嘿嘿嘿"
-            android:textSize="11sp" />
+            android:textColor="@color/text_tertiary"
+            android:textSize="12sp" />
 
     </LinearLayout>
 

@@ -8,7 +8,9 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/activity_padding_horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp"
         android:orientation="vertical">
 
         <TextView
@@ -18,23 +20,24 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="@string/pagename_dialog"
-            android:textSize="17sp" />
+            android:textColor="@color/text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:layout_marginTop="5dp"
-            android:alpha="0.8"
-            android:padding="8dp">
+            android:layout_marginTop="10dp">
 
             <TextView
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
-                android:gravity="center"
-                android:alpha="0.88"
-                android:textSize="14sp"
                 android:id="@+id/content"
-                android:layout_margin="6dp"
+                android:layout_margin="14dp"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.4"
+                android:textColor="@color/text_body"
+                android:textSize="14sp"
                 android:text="内容" />
 
         </com.google.android.material.card.MaterialCardView>
@@ -42,8 +45,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/close_btn"
             android:text="知道了"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="12dp"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
+            android:textSize="15sp" />
     </LinearLayout>
 </com.RobinNotBad.BiliClient.ui.widget.RotaryScrollView>

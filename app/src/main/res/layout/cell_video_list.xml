@@ -6,78 +6,87 @@
     android:layout_marginHorizontal="@dimen/activity_padding_horizontal"
     android:layout_marginVertical="@dimen/list_margin_vertical">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="10dp"
-        android:orientation="vertical"
-        android:paddingVertical="8dp">
+        android:padding="8dp">
 
-        <LinearLayout
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp"
-            android:layout_width="match_parent"
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_cover"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.46" />
 
-            <ImageView
-                android:id="@+id/img_cover"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="0.48"
-                android:adjustViewBounds="true"
-                android:scaleType="fitCenter"
-                android:src="@mipmap/placeholder"
-                app:layout_constraintDimensionRatio="16:9" />
+        <ImageView
+            android:id="@+id/img_cover"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="视频封面"
+            android:scaleType="centerCrop"
+            android:src="@mipmap/placeholder"
+            app:layout_constraintEnd_toStartOf="@id/guideline_cover"
+            app:layout_constraintDimensionRatio="16:9"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-            <TextView
-                android:id="@+id/text_title"
-                android:layout_marginStart="4dp"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:layout_weight="0.52"
-                android:ellipsize="end"
-                android:maxLines="3"
-                android:text="标题标题标题标题标题标题标题标题标题标题标题标题标题标题标题标题"
-                android:textSize="12sp" />
-
-        </LinearLayout>
+        <TextView
+            android:id="@+id/text_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:lineSpacingMultiplier="1.12"
+            android:maxLines="3"
+            android:text="标题标题标题标题标题标题标题标题标题标题标题标题"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            app:layout_constraintBottom_toBottomOf="@id/img_cover"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/guideline_cover"
+            app:layout_constraintTop_toTopOf="@id/img_cover" />
 
         <LinearLayout
             android:id="@+id/extra_text"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="7dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/guideline_cover"
+            app:layout_constraintTop_toBottomOf="@id/img_cover">
 
             <TextView
                 android:id="@+id/text_viewcount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:alpha="0.5"
                 android:drawableStart="@drawable/icon_play_12"
+                android:drawablePadding="3dp"
+                android:ellipsize="end"
                 android:singleLine="true"
                 android:text="11.4万"
-                android:textSize="11sp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/imageView3"
-                app:layout_constraintTop_toBottomOf="@+id/img_cover" />
-
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                app:drawableTint="@color/pink" />
 
             <com.RobinNotBad.BiliClient.ui.widget.MarqueeTextView
                 android:id="@+id/text_upname"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:alpha="0.5"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
                 android:drawableStart="@drawable/icon_person"
+                android:drawablePadding="2dp"
                 android:singleLine="true"
-                android:text="蔡徐坤"
-                android:textSize="11sp" />
+                android:text="UP主"
+                android:textColor="@color/text_tertiary"
+                android:textSize="12sp"
+                app:drawableTint="@color/text_tertiary" />
 
         </LinearLayout>
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

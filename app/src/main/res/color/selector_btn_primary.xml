@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主按钮底色：加深品牌粉（白字对比度≈4.95:1），按压更深，禁用为半透明 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="#66C63C68" />
+    <item android:state_pressed="true" android:color="@color/pink_deep_pressed" />
+    <item android:color="@color/pink_deep" />
+</selector>

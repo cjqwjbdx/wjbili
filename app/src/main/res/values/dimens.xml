@@ -1,10 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="activity_padding_horizontal">6dp</dimen>
-    <dimen name="list_margin_vertical">2dp</dimen>
+    <!-- 页面左右留白：小方屏 480x640 下 8dp 比原 6dp 更有呼吸感，同时不压缩卡片宽度 -->
+    <dimen name="activity_padding_horizontal">8dp</dimen>
+    <dimen name="list_margin_vertical">3dp</dimen>
     <dimen name="linearlayout_divider">4dp</dimen>
     <dimen name="grid_spacing">6dp</dimen>
-    <dimen name="card_round">6dp</dimen>
+    <!-- 卡片圆角：从 6dp 提到 12dp -->
+    <dimen name="card_round">12dp</dimen>
+    <dimen name="card_round_small">8dp</dimen>
     <dimen name="card_stroke">0dp</dimen>
-    <dimen name="round_small">4dp</dimen>
+    <dimen name="card_outline">1dp</dimen>
+    <dimen name="round_small">8dp</dimen>
+    <!-- 顶栏与最小触控尺寸：48dp（Android 触控目标下限） -->
+    <dimen name="topbar_height">48dp</dimen>
+    <dimen name="touch_min">48dp</dimen>
+
+    <!-- 4/8dp 间距节奏 -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_5">24dp</dimen>
+
+    <!-- 表单与信息层级 -->
+    <dimen name="field_height">48dp</dimen>
+    <dimen name="field_padding_horizontal">14dp</dimen>
+    <dimen name="field_padding_vertical">12dp</dimen>
+    <dimen name="button_height">48dp</dimen>
+    <dimen name="icon_sm">16dp</dimen>
+    <dimen name="icon_md">24dp</dimen>
+    <dimen name="icon_lg">36dp</dimen>
+    <dimen name="empty_state_padding">24dp</dimen>
 </resources>

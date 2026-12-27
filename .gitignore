@@ -21,7 +21,8 @@ Thumbs.db
 # wjbili：构建产物副本（本体在 app/build/outputs 下，已由 */build/ 忽略）
 dist/*.apk
 dist/*.png
+dist/*.mp4
 dist/backup/
 
-# wjbili：本地构建与校验日志
-_check/*.log
+# wjbili：本地校验与宣传片工作目录（日志、截图、录屏、抽帧等大文件）
+_check/
