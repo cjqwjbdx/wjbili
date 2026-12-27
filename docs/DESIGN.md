@@ -378,7 +378,7 @@ Cookie 刷新链保留在 `legacyStartup()` 后台执行，但异常同样收敛
   - simple：`src/main/java` + `src/simple/java`（排除 `GeetestUtil.java`）；
   - complex：`build/generated/complexJava`，由 `prepareComplexJava`（Sync 任务）把 `src/complex/java` 的同名类顶替 `src/main/java` 后再交给 javac，避免「类重复」。
 - complex 额外依赖：`:DanmakuFlameMaster`、`:brotlij`、`protobuf-javalite:3.21.12`；`libbrotli.so`、`libndkbitmap.so`（armeabi-v7a）放在 `src/complex/jniLibs`。
-- 两个子模块从 0.1.0（428f856）恢复，重写 `namespace` 与 `compileSdk 33 / minSdk 21`。
+- 两个子模块从 0.1.0 阶段恢复，重写 `namespace` 与 `compileSdk 33 / minSdk 21`。
 - Manifest：`FileProvider` authority 改为 `${applicationId}.FileProvider`；`PlayerApi` 与 `DataMigrationActivity` 里硬编码 authority 同步改为 `getPackageName() + ".FileProvider"`；启动页 label 改用 `@string/app_name`。
 - proguard 增加 keep：`com.netease.hearttouch.brotlij.**`、`master.flame.danmaku.**`、`com.google.protobuf.**`。
 
